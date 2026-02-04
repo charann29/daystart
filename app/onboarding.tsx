@@ -71,15 +71,20 @@ export default function Onboarding() {
   };
 
   const toggleInterest = (id: string) => {
-    const lowerId = id.toLowerCase().replace(/ /g, '_');
-     if (selected.includes(lowerId)) {
-      setSelected(selected.filter((i) => i !== lowerId));
+    const normalizedId = id.toLowerCase().replace(/ /g, '_');
+    console.log('Toggling:', normalizedId, 'Current selected:', selected);
+    
+    if (selected.includes(normalizedId)) {
+      setSelected(prev => prev.filter((i) => i !== normalizedId));
     } else {
-      setSelected([...selected, lowerId]);
+      setSelected(prev => [...prev, normalizedId]);
     }
   };
 
-  const isSelected = (id: string) => selected.includes(id.toLowerCase().replace(/ /g, '_'));
+  const isSelected = (id: string) => {
+    const normalizedId = id.toLowerCase().replace(/ /g, '_');
+    return selected.includes(normalizedId);
+  };
 
   const handleFinish = async () => {
     if (!user) return;

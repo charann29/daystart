@@ -6,7 +6,6 @@
 import { ArticleReelCard } from '@/components/ArticleReelCard';
 import { Colors, Layout, Spacing, Type } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
-import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -17,12 +16,11 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 
 const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
-const TAB_BAR_HEIGHT = 80;
+const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 88 : 70;
 
 const REEL_WIDTH = Platform.OS === 'web' ? Math.min(windowWidth, Layout.webMaxWidth) : windowWidth;
 const REEL_HEIGHT = Platform.OS === 'web' 
@@ -115,16 +113,6 @@ export default function HomeFeed() {
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Standard Header Overlay */}
-      <View style={styles.headerOverlay} pointerEvents="box-none">
-        <View style={styles.headerContent}>
-            <Text style={styles.headerTitle}>For You</Text>
-            <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-                <Ionicons name="log-out-outline" size={24} color="white" />
-            </TouchableOpacity>
-        </View>
-      </View>
-
       <FlatList
         data={articles}
         keyExtractor={(item) => item.id.toString()}
@@ -156,31 +144,5 @@ const styles = StyleSheet.create({
   loadingText: {
     ...Type.body,
     marginTop: Spacing.md,
-  },
-  headerOverlay: {
-    position: 'absolute',
-    top: Platform.OS === 'ios' ? 50 : 30,
-    left: 0,
-    right: 0,
-    zIndex: 10,
-    paddingHorizontal: Spacing.lg,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    ...Type.label,
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  logoutBtn: {
-    padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderRadius: 20,
   },
 });
