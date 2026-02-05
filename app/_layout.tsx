@@ -1,71 +1,87 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import { DarkTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-import { AuthProvider } from '@/context/AuthContext';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
-import { useRouter, useSegments } from 'expo-router';
+import { PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic, PlayfairDisplay_700Bold, PlayfairDisplay_700Bold_Italic, useFonts } from '@expo-google-fonts/playfair-display';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import { useAuth } from '@/context/AuthContext';
-
-function WebFrame({ children }: { children: React.ReactNode }) {
-  if (Platform.OS !== 'web') return <>{children}</>;
-
-  return (
-    <View style={styles.webBackground}>
-      <View style={styles.phoneFrame}>
-        {children}
-      </View>
-    </View>
-  );
-}
+// Keep the splash screen visible while we fetch resources
+SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { session, isLoading, hasCompletedOnboarding } = useAuth();
+  const { session, isLoading: authLoading, hasCompletedOnboarding } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
-  useEffect(() => {
-    if (isLoading) return;
+  const [fontsLoaded] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_700Bold,
+    PlayfairDisplay_400Regular_Italic,
+    PlayfairDisplay_700Bold_Italic,
+  });
 
+  useEffect(() => {
+    if (fontsLoaded && !authLoading) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, authLoading]);
+
+  // Navigation protection logic
+  useEffect(() => {
+    // Only protect protected routes, don't force redirect from public pages
     const inTabs = segments[0] === '(tabs)';
     const inOnboarding = segments[0] === 'onboarding';
-    const inPublic = !segments[0] || segments[0] === 'login';
-
-    if (session) {
-    } else {
-      if (!inPublic) {
-        router.replace('/');
-      }
+    
+    // If user is trying to access protected routes without session, redirect to index
+    if (!session && (inTabs || inOnboarding)) {
+      router.replace('/');
     }
-  }, [session, isLoading, segments, hasCompletedOnboarding]);
+  }, [session, segments]);
+
+  // Don't render until fonts and auth are ready
+  if (!fontsLoaded || authLoading) {
+    return null;
+  }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <WebFrame>
-        <Stack>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal', headerShown: false }} />
-        </Stack>
-      </WebFrame>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <NavigationThemeProvider value={DarkTheme}>
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: '#000' },
+          animation: 'slide_from_right',
+          presentation: 'card',
+          gestureEnabled: true,
+          gestureDirection: 'horizontal',
+          headerShown: false,
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        {/* Article uses dynamic ID, configured in file or matches default */}
+      </Stack>
+      <StatusBar style="light" />
+    </NavigationThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <RootLayoutNav />
+      <ThemeProvider>
+        <RootLayoutNav />
+      </ThemeProvider>
     </AuthProvider>
   );
 }

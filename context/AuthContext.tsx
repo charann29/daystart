@@ -28,24 +28,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkOnboarding = async (userId: string) => {
     try {
-      console.log('Checking onboarding for user:', userId);
       const { data, error } = await supabase
         .from('user_interests')
         .select('id')
         .eq('user_id', userId)
         .limit(1);
       
-      if (error) {
-        console.log('Check Onboarding ERROR:', error);
-        throw error;
-      };
+      if (error) throw error;
       
       const completed = data && data.length > 0;
-      console.log('Onboarding check result (Data):', data, 'Completed:', completed);
       setHasCompletedOnboarding(completed);
+      return completed;
     } catch (error) {
-      console.log('Error checking onboarding status (CATCH):', error);
+      console.error('Error checking onboarding status:', error);
       setHasCompletedOnboarding(false);
+      return false;
     }
   };
 

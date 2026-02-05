@@ -1,24 +1,31 @@
-import { Colors, Layout, Spacing } from '@/constants/DesignSystem';
+import { Colors, Layout } from '@/constants/DesignSystem';
 import { useArticleInteractions } from '@/hooks/useArticleInteractions';
-import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
+import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
-import { ActivityIndicator, Dimensions, Platform, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Dimensions, Platform, Share, StyleSheet, Text, TouchableOpacity, UIManager, View } from 'react-native';
 import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSequence,
-    withSpring
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// Enable LayoutAnimation on Android
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 88 : 70;
 
 // Layout Constants
 const REEL_WIDTH = Platform.OS === 'web' ? Math.min(windowWidth, Layout.webMaxWidth) : windowWidth;
+// Use a more robust height calculation
 const REEL_HEIGHT = Platform.OS === 'web' 
   ? Math.min(windowHeight, Layout.webMaxHeight) 
   : windowHeight - TAB_BAR_HEIGHT;
@@ -39,20 +46,44 @@ interface ArticleReelCardProps {
 }
 
 export function ArticleReelCard({ article }: ArticleReelCardProps) {
-  const { liked, bookmarked, saved_offline, toggleLike, toggleBookmark, toggleSaveOffline } = useArticleInteractions(article.id);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { liked, bookmarked, toggleLike, toggleBookmark } = useArticleInteractions(article.id);
   const [imageLoading, setImageLoading] = useState(true);
   
   // Animation values
   const likeScale = useSharedValue(1);
   const bookmarkScale = useSharedValue(1);
   const shareScale = useSharedValue(1);
-  const saveScale = useSharedValue(1);
-  const likeRotation = useSharedValue(0);
+  
+  const readTime = useMemo(() => {
+    const text = article.Content || article.Summary || '';
+    const words = text.trim().split(/\s+/).length;
+    const minutes = Math.ceil(words / 200); // 200 words per minute
+    return `${minutes} MIN READ`;
+  }, [article.Content, article.Summary]);
 
   const triggerHaptic = () => {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
+  };
+
+  const handleOpenArticle = () => {
+    triggerHaptic();
+    router.push({
+      pathname: '/article/[id]',
+      params: {
+        id: article.id.toString(),
+        title: article.Title,
+        summary: article.Summary || article.Content || '',
+        content: article.Content || article.Summary || '',
+        imageUrl: article['Image URL'] || '',
+        articleLink: article['Article Link'] || '',
+        category: article.Category || '',
+        companyName: article['Company Name'] || '',
+      },
+    });
   };
 
   const handleShare = async () => {
@@ -61,210 +92,128 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
       withSpring(1.3, { damping: 8 }),
       withSpring(1, { damping: 8 })
     );
-    
     try {
       const shareUrl = article['Article Link'];
-      console.log('Sharing article:', article.Title, 'URL:', shareUrl);
-      
-      const result = await Share.share({
-        message: shareUrl 
-          ? `${article.Title}\n\n${shareUrl}` 
-          : `${article.Title}\n\nRead more on DayStart`,
+      await Share.share({
+        message: shareUrl ? `${article.Title}\n\n${shareUrl}` : `${article.Title}\n\nRead more on DayStart`,
         url: shareUrl || undefined,
       });
-      
-      console.log('Share result:', result);
     } catch (error) {
       console.error('Error sharing:', error);
     }
   };
 
   const handleLike = () => {
-    console.log('Like button pressed for article:', article.id);
     triggerHaptic();
-    likeScale.value = withSequence(
-      withSpring(1.4, { damping: 6 }),
-      withSpring(1, { damping: 8 })
-    );
-    likeRotation.value = withSequence(
-      withSpring(15, { damping: 8 }),
-      withSpring(-15, { damping: 8 }),
-      withSpring(0, { damping: 8 })
-    );
-    
-    try {
-      toggleLike();
-      console.log('Like toggled successfully');
-    } catch (error) {
-      console.error('Error toggling like:', error);
-    }
+    likeScale.value = withSequence(withSpring(1.4), withSpring(1));
+    try { toggleLike(); } catch (e) { console.error(e); }
   };
 
   const handleBookmark = () => {
-    console.log('Bookmark button pressed for article:', article.id);
     triggerHaptic();
-    bookmarkScale.value = withSequence(
-      withSpring(1.4, { damping: 6 }),
-      withSpring(1, { damping: 8 })
-    );
-    
-    try {
-      toggleBookmark();
-      console.log('Bookmark toggled successfully');
-    } catch (error) {
-      console.error('Error toggling bookmark:', error);
-    }
+    bookmarkScale.value = withSequence(withSpring(1.4), withSpring(1));
+    try { toggleBookmark(); } catch (e) { console.error(e); }
   };
 
-  const handleSave = () => {
-    console.log('Save button pressed for article:', article.id);
-    triggerHaptic();
-    saveScale.value = withSequence(
-      withSpring(1.4, { damping: 6 }),
-      withSpring(1, { damping: 8 })
-    );
-    
-    try {
-      toggleSaveOffline();
-      console.log('Save toggled successfully');
-    } catch (error) {
-      console.error('Error toggling save:', error);
-    }
-  };
-
-  const likeAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { scale: likeScale.value },
-      { rotate: `${likeRotation.value}deg` }
-    ],
-  }));
-
-  const bookmarkAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: bookmarkScale.value }],
-  }));
-
-  const shareAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: shareScale.value }],
-  }));
-
-  const saveAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: saveScale.value }],
-  }));
-
+  const likeAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: likeScale.value }] }));
+  const bookmarkAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: bookmarkScale.value }] }));
+  const shareAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: shareScale.value }] }));
+  
   return (
     <View style={styles.container}>
       
-      {/* Full Background Image */}
+      {/* Background Image */}
       <Image
         source={{ uri: article['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
         style={styles.backgroundImage}
         contentFit="cover"
+        contentPosition="center"
+        cachePolicy="memory-disk"
         onLoadEnd={() => setImageLoading(false)}
-        transition={300}
       />
 
-      {/* Loading Skeleton */}
       {imageLoading && (
         <View style={styles.loadingSkeleton}>
           <ActivityIndicator size="large" color={Colors.brand.primary} />
         </View>
       )}
       
-      {/* Enhanced Gradient Overlay - Better readability */}
+      {/* Gradient Overlay */}
       <LinearGradient
         colors={[
-          'rgba(0,0,0,0.1)', 
-          'rgba(0,0,0,0.3)', 
-          'rgba(0,0,0,0.7)', 
-          'rgba(0,0,0,0.95)'
+          'rgba(0,0,0,0.95)', 
+          'rgba(0,0,0,0.85)', 
+          'rgba(0,0,0,0.4)', 
+          'rgba(0,0,0,0.1)'
         ]}
+        start={{ x: 0, y: 1 }}
+        end={{ x: 0, y: 0 }}
         style={styles.gradient}
-        locations={[0, 0.3, 0.7, 1]}
       />
 
-      {/* Category Badge - Top Left with Glassmorphism */}
-      <View style={styles.categoryBadgeContainer}>
-        {Platform.OS === 'ios' ? (
-          <BlurView intensity={30} tint="dark" style={styles.categoryBadge}>
-            <Text style={styles.categoryText}>{article.Category?.toUpperCase() || 'NEWS'}</Text>
-          </BlurView>
-        ) : (
-          <View style={[styles.categoryBadge, styles.categoryBadgeAndroid]}>
-            <Text style={styles.categoryText}>{article.Category?.toUpperCase() || 'NEWS'}</Text>
-          </View>
-        )}
+      {/* Top Left Category */}
+      <View style={[styles.headerContainer, { top: (Platform.OS === 'ios' ? 56 : 40) + insets.top }]}>
+        <View style={styles.categoryWrapper}>
+            <Text style={styles.categoryText}>{article.Category?.toUpperCase() || 'SPORTS'}</Text>
+        </View>
+      </View>
+      
+      {/* Bottom Content Area */}
+      <View style={[styles.contentContainer, { paddingBottom: Platform.OS === 'ios' ? 40 : 20 }]}>
+        <View style={{ width: '100%', paddingRight: 60 }}> 
+            
+            <Text style={styles.title}>
+                {article.Title}
+            </Text>
+            
+            {/* Removed numberOfLines limit to show full summary */}
+            <Text style={styles.summaryText}>
+                {article.Summary || article.Content}
+            </Text>
+
+            <TouchableOpacity onPress={handleOpenArticle} style={styles.viewFullArticleBtn} activeOpacity={0.8}>
+                <View style={styles.glassPanel} />
+                <Text style={styles.viewFullArticleText}>View Full Article</Text>
+                <MaterialIcons name="chevron-right" size={20} color="white" />
+            </TouchableOpacity>
+
+            <View style={styles.metaRow}>
+                <View style={styles.blueDot} />
+                <Text style={styles.updatedText}> {readTime}</Text>
+            </View>
+
+        </View>
       </View>
 
-      {/* Interaction Buttons - Right Side with Enhanced Design */}
-      <View style={styles.interactionBar}>
-        <TouchableOpacity 
-          onPress={handleLike} 
-          style={styles.interactionBtn} 
-          activeOpacity={0.6}
-        >
-          <Animated.View style={likeAnimatedStyle}>
-            <Ionicons 
-              name={liked ? "heart" : "heart-outline"} 
-              size={34} 
-              color={liked ? "#FF3B30" : "white"} 
-            />
-          </Animated.View>
-        </TouchableOpacity>
+      {/* Right Side Interactions - Vertical Column */}
+      <View style={[styles.rightInteractionBar, { paddingBottom: Platform.OS === 'ios' ? 20 : 10 }]}> 
+        <View style={styles.interactionGroup}>
+          <TouchableOpacity onPress={handleLike} style={styles.circleButton} activeOpacity={0.8}>
+             <View style={styles.glassAction} />
+            <Animated.View style={likeAnimatedStyle}>
+               <MaterialIcons name="favorite" size={20} color={liked ? "#FF3B30" : "white"} />
+            </Animated.View>
+          </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity 
-          onPress={handleBookmark} 
-          style={styles.interactionBtn} 
-          activeOpacity={0.6}
-        >
-          <Animated.View style={bookmarkAnimatedStyle}>
-            <Ionicons 
-              name={bookmarked ? "bookmark" : "bookmark-outline"} 
-              size={34} 
-              color={bookmarked ? "#FFD700" : "white"} 
-            />
-          </Animated.View>
-        </TouchableOpacity>
+        <View style={styles.interactionGroup}>
+          <TouchableOpacity onPress={handleBookmark} style={styles.circleButton} activeOpacity={0.8}>
+            <View style={styles.glassAction} />
+            <Animated.View style={bookmarkAnimatedStyle}>
+               <MaterialIcons name="bookmark" size={20} color={bookmarked ? "#FFD700" : "white"} style={bookmarked ? {} : { opacity: 0.9 }}/>
+            </Animated.View>
+          </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity 
-          onPress={handleShare} 
-          style={styles.interactionBtn} 
-          activeOpacity={0.6}
-        >
-          <Animated.View style={shareAnimatedStyle}>
-            <Ionicons name="share-social-outline" size={34} color="white" />
-          </Animated.View>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          onPress={handleSave} 
-          style={styles.interactionBtn} 
-          activeOpacity={0.6}
-        >
-          <Animated.View style={saveAnimatedStyle}>
-            <Ionicons 
-              name={saved_offline ? "download" : "download-outline"} 
-              size={34} 
-              color={saved_offline ? "#34C759" : "white"} 
-            />
-          </Animated.View>
-        </TouchableOpacity>
+        <View style={styles.interactionGroup}>
+          <TouchableOpacity onPress={handleShare} style={styles.circleButton} activeOpacity={0.8}>
+             <View style={styles.glassAction} />
+            <Animated.View style={shareAnimatedStyle}>
+               <MaterialIcons name="share" size={20} color="white" />
+            </Animated.View>
+          </TouchableOpacity>
+        </View>
       </View>
-
-      {/* Content - Bottom with Enhanced Typography */}
-      <View style={styles.contentContainer}>
-        
-        {/* Title with enhanced typography */}
-        <Text style={styles.title} numberOfLines={4}>
-          {article.Title}
-        </Text>
-        
-        {/* Summary with better contrast */}
-        <Text style={styles.summary} numberOfLines={8}>
-          {article.Summary || article.Content}
-        </Text>
-
-      </View>
-
     </View>
   );
 }
@@ -275,11 +224,13 @@ const styles = StyleSheet.create({
     height: REEL_HEIGHT,
     backgroundColor: '#000',
     position: 'relative',
+    overflow: 'hidden',
   },
   backgroundImage: {
     ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
+  },
+  gradient: {
+    ...StyleSheet.absoluteFillObject,
   },
   loadingSkeleton: {
     ...StyleSheet.absoluteFillObject,
@@ -287,67 +238,132 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  gradient: {
+  glassAction: {
+     ...StyleSheet.absoluteFillObject,
+     backgroundColor: 'rgba(0, 0, 0, 0.4)',
+     borderRadius: 30, // fully rounded
+     borderWidth: 1,
+     borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+   glassPanel: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
-  categoryBadgeContainer: {
+  
+  // Header / Category
+  headerContainer: {
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 60 : 50,
-    left: Spacing.lg,
+    left: 24, // px-6 is 24
+    zIndex: 20,
   },
-  categoryBadge: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  categoryBadgeAndroid: {
-    backgroundColor: 'rgba(37, 99, 235, 0.9)',
+  categoryWrapper: {
+      borderBottomWidth: 0.5,
+      borderBottomColor: 'rgba(255,255,255,0.4)',
+      paddingBottom: 2,
   },
   categoryText: {
     color: 'white',
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.2,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 2, // tracking-[0.2em]
+    textTransform: 'uppercase',
   },
-  interactionBar: {
+
+  // Right Interaction Bar
+  rightInteractionBar: {
     position: 'absolute',
-    right: Spacing.lg,
-    bottom: 140,
-    gap: 28,
+    right: 16, // right-4 is 16
+    bottom: 40, 
+    gap: 24, // space-y-6 is 24
+    alignItems: 'center',
+    zIndex: 50, // High z-index for interactions
+  },
+  interactionGroup: {
     alignItems: 'center',
   },
-  interactionBtn: {
-    alignItems: 'center',
+  circleButton: {
+    width: 40, // w-12
+    height: 40, // h-12
+    borderRadius: 20,
     justifyContent: 'center',
-    width: 50,
-    height: 50,
+    alignItems: 'center',
+    // glass background is handled by glassAction absolute fill
   },
+  
+  // Content Area
   contentContainer: {
     position: 'absolute',
-    bottom: 0,
+    bottom: 0, 
     left: 0,
-    right: 90,
-    padding: Spacing.lg,
-    paddingBottom: Platform.OS === 'ios' ? 100 : 90,
+    right: 0,
+    paddingHorizontal: 24, // px-6
+    zIndex: 30, // Lower than interactions
   },
   title: {
+    fontSize: 16, 
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold_Italic' : 'serif',
+    fontWeight: '800', // font-bold
     color: 'white',
-    fontSize: 22,
-    fontWeight: '800',
-    lineHeight: 28,
-    marginBottom: 10,
-    textShadowColor: 'rgba(0,0,0,0.8)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 8,
+    lineHeight: 26, 
+    marginBottom: 12, // mb-6
+    shadowColor: 'black',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.5,
+    shadowRadius: 4,
+    textAlign: 'justify', // Switched back to left for better readability
+    // @ts-ignore
+    textJustify: 'inter-word',
+    letterSpacing: 0.2,
+    includeFontPadding: true,
   },
-  summary: {
-    color: 'rgba(255,255,255,0.95)',
-    fontSize: 14,
-    lineHeight: 21,
-    fontWeight: '500',
-    textShadowColor: 'rgba(0,0,0,0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
+  summaryText: {
+    color: 'rgba(255,255,255,0.95)', // text-white/95
+    fontSize: 12, // text-[15px]
+    lineHeight: 24, // leading-relaxed
+    fontWeight: '400', // font-normal
+    marginBottom: 24, // mb-8
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+    textAlign: 'justify', // Switched back to left
+    // @ts-ignore
+    textJustify: 'inter-word',
+    letterSpacing: 0.2,
+    includeFontPadding: true,
+  },
+  viewFullArticleBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      paddingHorizontal: 18, // px-6
+      paddingVertical: 10,// py-3.5
+      borderRadius: 30, // rounded-full
+      marginBottom: 24, // mt-8 
+      gap: 6, // space-x-3
+  },
+  viewFullArticleText: {
+      color: 'white',
+      fontSize: 12, // text-sm
+      fontWeight: '500', // font-medium
+      letterSpacing: 0.5, // tracking-wide
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8, // space-x-2
+  },
+  blueDot: {
+    width: 4, // w-1
+    height: 4, // h-1
+    borderRadius: 2,
+    backgroundColor: '#3B82F6', // bg-primary
+  },
+  updatedText: {
+    color: 'rgba(255,255,255,0.6)', // text-white/60
+    fontSize: 10, // text-[10px]
+    fontWeight: '500', // font-medium
+    letterSpacing: 1.6, // tracking-widest
+    textTransform: 'uppercase',
   },
 });

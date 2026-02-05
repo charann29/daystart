@@ -89,6 +89,10 @@ export default function Login() {
                         refresh_token,
                     });
                     if (error) throw error;
+                    // Give AuthContext time to update, then navigate
+                    setTimeout(() => {
+                      router.replace('/');
+                    }, 100);
                     console.log('Session set via implicit flow');
                     return; // Success
                 }
@@ -305,7 +309,7 @@ const styles = StyleSheet.create({
   socialBtn: {
     height: 56,
     backgroundColor: Colors.surface,
-    borderRadius: Layout.borderRadius.md,
+    borderRadius: Layout.radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -339,7 +343,7 @@ const styles = StyleSheet.create({
   input: {
     height: 50,
     backgroundColor: Colors.surface,
-    borderRadius: Layout.borderRadius.md,
+    borderRadius: Layout.radius.md,
     paddingHorizontal: Spacing.md,
     color: Colors.text.primary,
     fontSize: 16,
@@ -360,7 +364,7 @@ const styles = StyleSheet.create({
   actionBtn: {
     height: 50,
     backgroundColor: Colors.brand.primary,
-    borderRadius: Layout.borderRadius.md,
+    borderRadius: Layout.radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: Spacing.sm,

@@ -1,0 +1,481 @@
+import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Platform,
+  Share as RNShare,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Colors } from '@/constants/DesignSystem';
+import { useArticleInteractions } from '@/hooks/useArticleInteractions';
+import { supabase } from '@/lib/supabase';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+interface Article {
+  id: number;
+  Title: string;
+  Content: string | null;
+  'Image URL': string | null;
+  'Company Name': string | null;
+  'Article Link': string | null;
+  Category: string | null;
+  Summary: string | null;
+}
+
+export default function ArticleDetailScreen() {
+  const params = useLocalSearchParams();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [fontSize, setFontSize] = useState(16);
+  const [imageLoading, setImageLoading] = useState(true);
+  const [relatedArticles, setRelatedArticles] = useState<Article[]>([]);
+  
+  // Animation values
+  const likeScale = useSharedValue(1);
+  const bookmarkScale = useSharedValue(1);
+
+  // Parse article data from params
+  const article = {
+    id: parseInt(params.id as string),
+    Title: params.title as string,
+    Summary: params.summary as string,
+    Content: params.content as string,
+    'Image URL': params.imageUrl as string,
+    'Article Link': params.articleLink as string,
+    Category: params.category as string,
+    'Company Name': params.companyName as string,
+  };
+
+  // Parse history IDs (visited articles in this stack)
+  const historyIds = params.historyIds 
+    ? (params.historyIds as string).split(',').filter(id => id && !isNaN(Number(id))).map(Number) 
+    : [];
+
+  const { liked, bookmarked, toggleLike, toggleBookmark } = useArticleInteractions(article.id);
+
+  useEffect(() => {
+    fetchRelatedArticles();
+  }, [article.id, article.Category]);
+
+  const fetchRelatedArticles = async () => {
+    try {
+      if (!article.Category) return;
+      
+      const excludeIds = [...historyIds, article.id].filter(id => typeof id === 'number' && !isNaN(id));
+
+      // Supabase filter: .not('id', 'in', '(1,2,3)')
+      const excludeString = `(${excludeIds.join(',')})`;
+
+      let query = supabase
+        .from('Articles')
+        .select('*')
+        .eq('Category', article.Category)
+        .limit(5);
+
+      if (excludeIds.length > 0) {
+        query = query.not('id', 'in', excludeString);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      setRelatedArticles(data || []);
+    } catch (error) {
+      console.error('Error fetching related articles:', error);
+    }
+  };
+
+  const readTime = React.useMemo(() => {
+    const text = article.Content || article.Summary || '';
+    const words = text.trim().split(/\s+/).length;
+    const minutes = Math.ceil(words / 200); // 200 words per minute
+    return `${minutes} min read`;
+  }, [article.Content, article.Summary]);
+
+  const likeAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: likeScale.value }] }));
+  const bookmarkAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: bookmarkScale.value }] }));
+
+  const handleBack = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    router.back();
+  };
+
+  const handleShare = async () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    
+    try {
+      await RNShare.share({
+        message: article['Article Link'] 
+          ? `${article.Title}\n\n${article['Article Link']}`
+          : article.Title,
+        url: article['Article Link'] || undefined,
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  };
+
+  const handleLike = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    likeScale.value = withSequence(withSpring(1.4), withSpring(1));
+    toggleLike();
+  };
+
+  const handleBookmark = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    bookmarkScale.value = withSequence(withSpring(1.4), withSpring(1));
+    toggleBookmark();
+  };
+
+  const increaseFontSize = () => {
+    if (fontSize < 24) setFontSize(fontSize + 2);
+  };
+
+  const decreaseFontSize = () => {
+    if (fontSize > 14) setFontSize(fontSize - 2);
+  };
+
+  const handleRelatedArticlePress = (relatedArticle: Article) => {
+    // Append current ID to history
+    const nextHistoryIds = [...historyIds, article.id].join(',');
+
+    router.push({
+      pathname: '/article/[id]',
+      params: {
+        id: relatedArticle.id.toString(),
+        title: relatedArticle.Title,
+        summary: relatedArticle.Summary || relatedArticle.Content || '',
+        content: relatedArticle.Content || relatedArticle.Summary || '',
+        imageUrl: relatedArticle['Image URL'] || '',
+        articleLink: relatedArticle['Article Link'] || '',
+        category: relatedArticle.Category || '',
+        companyName: relatedArticle['Company Name'] || '',
+        historyIds: nextHistoryIds, // Pass validation history
+      },
+    });
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      <Stack.Screen 
+        options={{ 
+          headerShown: false,
+          contentStyle: { backgroundColor: '#000' }, // Ensure navigation container is black
+        }} 
+      />
+
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={{ paddingBottom: 40 }}
+        style={styles.scrollView}
+      >
+          {/* Scrollable Image Section */}
+          <View style={styles.imageContainer}>
+              <Image
+                source={{ uri: article['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
+                style={styles.headerImage}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                onLoadEnd={() => setImageLoading(false)}
+              />
+              
+              {imageLoading && (
+                <View style={styles.loadingSkeleton}>
+                  <ActivityIndicator size="large" color={Colors.brand.primary} />
+                </View>
+              )}
+
+              {/* Controls Overlay - Now INSIDE Scrollable Image Container */}
+              <View style={[styles.topControls, { top: (Platform.OS === 'ios' ? 50 : 20) + insets.top }]}>
+                  <TouchableOpacity style={styles.iconButton} onPress={handleBack}>
+                    <BlurView intensity={30} tint="dark" style={styles.glassBackground}>
+                        <Ionicons name="arrow-back" size={24} color="white" />
+                    </BlurView>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.iconButton} onPress={handleShare}>
+                    <BlurView intensity={30} tint="dark" style={styles.glassBackground}>
+                        <Ionicons name="share-outline" size={24} color="white" />
+                    </BlurView>
+                  </TouchableOpacity>
+              </View>
+          </View>
+
+          {/* Content Section */}
+          <View style={styles.contentContainer}>
+              <View style={styles.contentHeader}>
+                  <Text style={styles.title}>{article.Title}</Text>
+                  
+                  <View style={styles.metaRow}>
+                      <Text style={styles.timeText}>{readTime}</Text>
+                  </View>
+
+                  <View style={styles.divider} />
+
+                  <View style={styles.actionBar}>
+                      <View style={styles.leftActions}>
+                          <TouchableOpacity onPress={handleLike} activeOpacity={0.7} style={styles.actionButton}>
+                              <Animated.View style={likeAnimatedStyle}>
+                                 <Ionicons name={liked ? "heart" : "heart-outline"} size={26} color={liked ? "#FF3B30" : "white"} />
+                              </Animated.View>
+                          </TouchableOpacity>
+                          
+                          <TouchableOpacity onPress={handleBookmark} activeOpacity={0.7} style={styles.actionButton}>
+                              <Animated.View style={bookmarkAnimatedStyle}>
+                                 <Ionicons name={bookmarked ? "bookmark" : "bookmark-outline"} size={24} color={bookmarked ? "#FFD700" : "white"} />
+                              </Animated.View>
+                          </TouchableOpacity>
+                      </View>
+
+                      <View style={styles.rightActions}>
+                           <TouchableOpacity onPress={decreaseFontSize} style={styles.fontButton}>
+                              <Text style={[styles.fontButtonText, { fontSize: 14 }]}>A-</Text>
+                           </TouchableOpacity>
+                           <TouchableOpacity onPress={increaseFontSize} style={styles.fontButton}>
+                              <Text style={[styles.fontButtonText, { fontSize: 18 }]}>A+</Text>
+                           </TouchableOpacity>
+                      </View>
+                  </View>
+              </View>
+
+              <Text style={[styles.bodyText, { fontSize }]}>
+                  {article.Content || article.Summary || "No content available."}
+              </Text>
+
+              {/* Related Articles Section */}
+              {relatedArticles.length > 0 && (
+                <View style={styles.relatedSection}>
+                  <Text style={styles.relatedHeader}>Related Articles</Text>
+                  
+                  {relatedArticles.map((item) => (
+                    <TouchableOpacity 
+                      key={item.id} 
+                      style={styles.relatedCard} 
+                      onPress={() => handleRelatedArticlePress(item)}
+                      activeOpacity={0.8}
+                    >
+                      <Image 
+                        source={{ uri: item['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
+                        style={styles.relatedImage}
+                        contentFit="cover"
+                      />
+                      <View style={styles.relatedContent}>
+                        <Text style={styles.relatedTitle} numberOfLines={2}>{item.Title}</Text>
+                        <Text style={styles.relatedMeta}>
+                             Read Now
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+          </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  
+  // Image Section - Now height is defined but it scrolls
+  imageContainer: {
+    width: '100%',
+    height: 300, // Fixed height within scroll
+    position: 'relative',
+    backgroundColor: '#1a1a1a',
+  },
+  headerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  loadingSkeleton: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#1a1a1a',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  
+  // Controls overlay - Absolute within Image Container
+  topControls: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 100, // High z-index to stay on top
+  },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: 'hidden',
+  },
+  glassBackground: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+
+  // Content Section
+  contentContainer: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+    backgroundColor: '#000',
+  },
+  contentHeader: {
+    paddingTop: 24,
+    paddingBottom: 0,
+    backgroundColor: '#000',
+  },
+  
+  // Typography
+  title: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: '700',
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+    lineHeight: 32,
+    marginBottom: 12,
+    letterSpacing: -0.3,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  timeText: {
+    color: '#8E8E93',
+    fontSize: 13,
+    fontWeight: '400',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#333',
+    width: '100%',
+    marginBottom: 12,
+  },
+  
+  // Interaction Bar
+  actionBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingVertical: 4,
+  },
+  leftActions: {
+    flexDirection: 'row',
+    gap: 24,
+    alignItems: 'center',
+  },
+  actionButton: {
+    padding: 4,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    gap: 16,
+    alignItems: 'center',
+  },
+  fontButton: {
+    padding: 8,
+    minWidth: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fontButtonText: {
+    color: '#C7C7CC',
+    fontWeight: '600',
+  },
+
+  // Body Text
+  bodyText: {
+    color: '#E5E5E5', // Slightly off-white for body
+    lineHeight: 28,
+    fontWeight: '400',
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+    textAlign: 'justify',
+    // @ts-ignore
+    textJustify: 'inter-word',
+    letterSpacing: 0.2,
+    marginTop: 8,
+  },
+
+  // Related Section
+  relatedSection: {
+    marginTop: 40,
+    paddingTop: 24,
+    borderTopWidth: 1,
+    borderTopColor: '#333',
+  },
+  relatedHeader: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 20,
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+  },
+  relatedCard: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 20,
+    alignItems: 'center',
+  },
+  relatedImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    backgroundColor: '#1a1a1a',
+  },
+  relatedContent: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  relatedTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 22,
+    marginBottom: 4,
+  },
+  relatedMeta: {
+    color: '#8E8E93',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+});

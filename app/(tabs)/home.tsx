@@ -1,23 +1,29 @@
 /**
- * CONSUMER NEWS FEED (RESTORED)
- * Standard high-quality news reel.
+ * PREMIUM FOR YOU FEED
+ * Immersive vertical reel experience with advanced features
  */
 
 import { ArticleReelCard } from '@/components/ArticleReelCard';
-import { Colors, Layout, Spacing, Type } from '@/constants/DesignSystem';
+import { ReelCardSkeleton } from '@/components/Skeleton';
+import { Colors, DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
+import * as Haptics from 'expo-haptics';
 import { Stack } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Dimensions,
   FlatList,
   Platform,
+  RefreshControl,
   StatusBar,
   StyleSheet,
   Text,
   View
 } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue
+} from 'react-native-reanimated';
 
 const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 88 : 70;
@@ -38,10 +44,13 @@ interface Article {
   Summary: string | null;
 }
 
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<Article>);
+
 export default function HomeFeed() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const scrollY = useSharedValue(0);
 
   useEffect(() => {
     fetchInitialData();
@@ -78,53 +87,96 @@ export default function HomeFeed() {
       const { data, error } = await query.limit(20);
 
       if (error) throw error;
-      if (data) setArticles(data);
+      setArticles(data || []);
     } catch (error) {
       console.error('Error fetching articles:', error);
     }
   };
 
-  const onRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     setRefreshing(true);
     await fetchArticles();
     setRefreshing(false);
-  };
+  }, []);
 
-  if (loading && articles.length === 0) {
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
+
+  const renderItem = ({ item, index }: { item: Article; index: number }) => (
+    <ArticleReelCard article={item} />
+  );
+
+  const renderSkeleton = () => (
+    <View style={styles.skeletonContainer}>
+      <ReelCardSkeleton />
+    </View>
+  );
+
+  if (loading) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={styles.container}>
         <StatusBar barStyle="light-content" />
-        <ActivityIndicator size="large" color={Colors.brand.primary} />
-        <Text style={styles.loadingText}>Curating your feed...</Text>
+        <Stack.Screen options={{ headerShown: false }} />
+        {renderSkeleton()}
       </View>
     );
   }
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
+  if (articles.length === 0) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" />
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyTitle}>No articles yet</Text>
+          <Text style={styles.emptySubtitle}>
+            Edit your interests to see personalized content
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="light-content" />
       <Stack.Screen options={{ headerShown: false }} />
-
-      <FlatList
+      
+      <AnimatedFlatList
         data={articles}
+        renderItem={renderItem}
         keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => <ArticleReelCard article={item} />}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         snapToInterval={REEL_HEIGHT}
         snapToAlignment="start"
         decelerationRate="fast"
-        onRefresh={onRefresh}
-        refreshing={refreshing}
-        contentContainerStyle={Platform.OS === 'web' ? { width: '100%', maxWidth: REEL_WIDTH, alignSelf: 'center' } : {}}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={DarkTheme.brand.primary}
+            colors={[DarkTheme.brand.primary]}
+            progressViewOffset={50}
+          />
+        }
+        getItemLayout={(data, index) => ({
+          length: REEL_HEIGHT,
+          offset: REEL_HEIGHT * index,
+          index,
+        })}
+        removeClippedSubviews={Platform.OS === 'android'}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        initialNumToRender={2}
       />
     </View>
   );
@@ -133,16 +185,27 @@ export default function HomeFeed() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'black',
+    backgroundColor: Colors.background,
   },
-  loadingContainer: {
+  skeletonContainer: {
+    width: REEL_WIDTH,
+    height: REEL_HEIGHT,
+  },
+  emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'black',
+    paddingHorizontal: Spacing.xxxl,
   },
-  loadingText: {
-    ...Type.body,
-    marginTop: Spacing.md,
+  emptyTitle: {
+    ...Typography.presets.h2,
+    color: DarkTheme.text.primary,
+    marginBottom: Spacing.sm,
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    ...Typography.presets.body,
+    color: DarkTheme.text.tertiary,
+    textAlign: 'center',
   },
 });

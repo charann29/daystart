@@ -112,7 +112,8 @@ export default function Onboarding() {
     }
     
     await refreshOnboardingStatus();
-    router.replace('/home');
+    console.log('✅ Onboarding completed, redirecting to home...');
+    router.replace('/(tabs)/home');
     setLoading(false);
   };
 
