@@ -1,8 +1,9 @@
 import { ArticleReelCard } from '@/components/ArticleReelCard';
-import { DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { Colors, DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -21,11 +22,12 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 
 const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 88 : 70;
+const HEADER_HEIGHT = Platform.OS === 'ios' ? 140 : 120; // Slightly more for better gradient fade
 
 const REEL_WIDTH = Platform.OS === 'web' ? Math.min(windowWidth, Layout.webMaxWidth) : windowWidth;
 const REEL_HEIGHT = Platform.OS === 'web' 
   ? Math.min(windowHeight, Layout.webMaxHeight) 
-  : windowHeight - TAB_BAR_HEIGHT;
+  : windowHeight - TAB_BAR_HEIGHT; // Full height under overlay
 
 interface Article {
   id: number;
@@ -107,7 +109,27 @@ export default function BookmarksScreen() {
   });
 
   const renderItem = ({ item }: { item: Article }) => (
-    <ArticleReelCard article={item} />
+    <View style={{ height: REEL_HEIGHT }}>
+      <ArticleReelCard article={item} />
+    </View>
+  );
+
+  const ReachedEndFooter = () => (
+    <View style={styles.footerContainer}>
+      <View style={styles.footerContent}>
+         <Ionicons name="checkmark-circle-outline" size={48} color={Colors.brand.primary} />
+         <Text style={styles.footerTitle}>End of Collection</Text>
+         <Text style={styles.footerSubtitle}>
+            You've seen all your bookmarked articles.
+         </Text>
+         <TouchableOpacity 
+            style={styles.exploreBtn} 
+            onPress={() => router.push('/(tabs)/home')}
+         >
+            <Text style={styles.exploreBtnText}>Discover More</Text>
+         </TouchableOpacity>
+      </View>
+    </View>
   );
 
   const EmptyState = () => (
@@ -145,15 +167,14 @@ export default function BookmarksScreen() {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       
-      {/* Header if list is not empty, can be an overlay. For reels, we usually don't have a sticky header blocking view.
-          But we might want a title. Let's keep it clean like Home. 
-          If we want a header, it should be absolute.
-      */}
-      {bookmarkedArticles.length > 0 && (
-          <View style={[styles.headerOverlay, { top: Platform.OS === 'ios' ? 60 : 40 }]}>
-             <Text style={styles.headerTitle}>Saved Collection</Text>
-          </View>
-      )}
+      {/* Overlay Header at top */}
+      <View style={styles.headerContainer}>
+          <LinearGradient
+            colors={['rgba(0,0,0,0.8)', 'rgba(0,0,0,0.4)', 'transparent']}
+            style={StyleSheet.absoluteFillObject}
+          />
+          <Text style={styles.headerTitle}>Saved Collection</Text>
+      </View>
 
       {bookmarkedArticles.length === 0 ? (
         <EmptyState />
@@ -169,13 +190,14 @@ export default function BookmarksScreen() {
           decelerationRate="fast"
           onScroll={scrollHandler}
           scrollEventThrottle={16}
+          ListFooterComponent={ReachedEndFooter}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
               tintColor={DarkTheme.brand.primary}
               colors={[DarkTheme.brand.primary]}
-              progressViewOffset={50}
+              progressViewOffset={10}
             />
           }
           getItemLayout={(data, index) => ({
@@ -196,37 +218,81 @@ export default function BookmarksScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'black', // Match Home
+    backgroundColor: 'black',
   },
-  headerOverlay: {
+  headerContainer: {
+    height: HEADER_HEIGHT,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'absolute',
+    top: 0,
     left: 0,
     right: 0,
-    alignItems: 'center',
     zIndex: 100,
-    pointerEvents: 'none', // Allow touches to pass through to the list
   },
   headerTitle: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
-    fontWeight: '600',
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 2,
-    textShadowColor: 'rgba(0,0,0,0.5)',
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
+  },
+  goldLine: {
+    width: 40,
+    height: 2,
+    backgroundColor: Colors.brand.primary,
+    marginTop: 8,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  footerContainer: {
+    height: REEL_HEIGHT,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000',
+  },
+  footerContent: {
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  footerTitle: {
+    ...Typography.presets.h3,
+    color: '#fff',
+    marginTop: 20,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+  },
+  footerSubtitle: {
+    ...Typography.presets.body,
+    color: 'rgba(255,255,255,0.6)',
+    textAlign: 'center',
+    marginTop: 10,
+    marginBottom: 30,
+  },
+  exploreBtn: {
+    backgroundColor: Colors.brand.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 25,
+  },
+  exploreBtnText: {
+    color: '#000',
+    fontWeight: '700',
+    fontSize: 14,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.xxxl,
-    backgroundColor: DarkTheme.background,
+    backgroundColor: '#000',
   },
   emptyIconContainer: {
     width: 120,

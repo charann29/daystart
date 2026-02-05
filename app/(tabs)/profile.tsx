@@ -1,13 +1,13 @@
-import { DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { Colors } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     Alert,
+    Dimensions,
     Platform,
     ScrollView,
     StatusBar,
@@ -17,10 +17,13 @@ import {
     View,
 } from 'react-native';
 
+const { width } = Dimensions.get('window');
+
 export default function ProfileScreen() {
   const router = useRouter();
-  const { themeMode, setThemeMode, isDark } = useTheme();
+  const { themeMode, setThemeMode } = useTheme();
   const [userEmail, setUserEmail] = useState('');
+  const [userName, setUserName] = useState('');
   const [stats, setStats] = useState({
     articlesRead: 0,
     bookmarks: 0,
@@ -36,6 +39,8 @@ export default function ProfileScreen() {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       setUserEmail(user.email || '');
+      const fullName = user.user_metadata?.full_name || user.user_metadata?.name;
+      setUserName(fullName || user.email?.split('@')[0] || 'User');
     }
   };
 
@@ -44,14 +49,12 @@ export default function ProfileScreen() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // Get bookmarks count
       const { data: bookmarks } = await supabase
         .from('user_interactions')
         .select('id')
         .eq('user_id', user.id)
         .eq('bookmarked', true);
 
-      // Get likes count
       const { data: likes } = await supabase
         .from('user_interactions')
         .select('id')
@@ -102,18 +105,14 @@ export default function ProfileScreen() {
     router.push('/edit-interests');
   };
 
-  const handleThemeChange = (mode: 'light' | 'dark' | 'system') => {
-    triggerHaptic();
-    setThemeMode(mode);
-  };
-
   const MenuItem = ({ 
     icon, 
     title, 
     subtitle, 
     onPress, 
     showChevron = true,
-    rightElement 
+    rightElement,
+    accentColor = Colors.brand.primary
   }: {
     icon: string;
     title: string;
@@ -121,6 +120,7 @@ export default function ProfileScreen() {
     onPress?: () => void;
     showChevron?: boolean;
     rightElement?: React.ReactNode;
+    accentColor?: string;
   }) => (
     <TouchableOpacity 
       style={styles.menuItem} 
@@ -129,8 +129,8 @@ export default function ProfileScreen() {
       disabled={!onPress}
     >
       <View style={styles.menuItemLeft}>
-        <View style={styles.iconContainer}>
-          <Ionicons name={icon as any} size={22} color={DarkTheme.brand.primary} />
+        <View style={[styles.iconContainer, { backgroundColor: accentColor + '15' }]}>
+          <Ionicons name={icon as any} size={20} color={accentColor} />
         </View>
         <View style={styles.menuItemContent}>
           <Text style={styles.menuItemTitle}>{title}</Text>
@@ -138,7 +138,7 @@ export default function ProfileScreen() {
         </View>
       </View>
       {rightElement || (showChevron && (
-        <Ionicons name="chevron-forward" size={20} color={DarkTheme.text.muted} />
+        <Ionicons name="chevron-forward" size={16} color={Colors.text.muted} />
       ))}
     </TouchableOpacity>
   );
@@ -152,119 +152,104 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Header with Gradient */}
-        <LinearGradient
-          colors={[DarkTheme.brand.primary, DarkTheme.brand.primary + '80']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.headerGradient}
-        >
-          <View style={styles.header}>
-            <View style={styles.avatarContainer}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {userEmail.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.userName}>{userEmail.split('@')[0]}</Text>
-            <Text style={styles.userEmail}>{userEmail}</Text>
-          </View>
-        </LinearGradient>
-
-        {/* Stats Cards */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{stats.articlesRead}</Text>
-            <Text style={styles.statLabel}>Articles Read</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{stats.bookmarks}</Text>
-            <Text style={styles.statLabel}>Bookmarks</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{stats.likes}</Text>
-            <Text style={styles.statLabel}>Likes</Text>
-          </View>
-        </View>
-
-        {/* Personalization Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>PERSONALIZATION</Text>
-          <View style={styles.card}>
-            <MenuItem
-              icon="heart-outline"
-              title="Edit Interests"
-              subtitle="Customize your news feed"
-              onPress={handleEditInterests}
-            />
-          </View>
-        </View>
-
-        {/* Appearance Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>APPEARANCE</Text>
-          <View style={styles.card}>
-            <MenuItem
-              icon="contrast-outline"
-              title="Theme"
-              subtitle={themeMode === 'system' ? 'System' : themeMode === 'dark' ? 'Dark' : 'Light'}
-              showChevron={false}
-              rightElement={
-                <View style={styles.themeButtons}>
-                  <TouchableOpacity
-                    style={[styles.themeButton, themeMode === 'light' && styles.themeButtonActive]}
-                    onPress={() => handleThemeChange('light')}
-                  >
-                    <Ionicons 
-                      name="sunny" 
-                      size={18} 
-                      color={themeMode === 'light' ? 'white' : DarkTheme.text.tertiary} 
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.themeButton, themeMode === 'dark' && styles.themeButtonActive]}
-                    onPress={() => handleThemeChange('dark')}
-                  >
-                    <Ionicons 
-                      name="moon" 
-                      size={18} 
-                      color={themeMode === 'dark' ? 'white' : DarkTheme.text.tertiary} 
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.themeButton, themeMode === 'system' && styles.themeButtonActive]}
-                    onPress={() => handleThemeChange('system')}
-                  >
-                    <Ionicons 
-                      name="phone-portrait-outline" 
-                      size={18} 
-                      color={themeMode === 'system' ? 'white' : DarkTheme.text.tertiary} 
-                    />
-                  </TouchableOpacity>
+        {/* Profile Header */}
+        <View style={styles.header}>
+            <View style={styles.avatarWrapper}>
+                <View style={styles.avatar}>
+                    <Text style={styles.avatarInitial}>
+                        {userName.charAt(0).toUpperCase() || 'P'}
+                    </Text>
                 </View>
-              }
-            />
+            </View>
+            <Text style={styles.userName}>{userName}</Text>
+            <Text style={styles.userEmail}>{userEmail}</Text>
+        </View>
+
+        {/* Stats Row */}
+        <View style={styles.statsRow}>
+          <View style={styles.statBox}>
+            <Text style={styles.statNumber}>{stats.articlesRead}</Text>
+            <Text style={styles.statLabel}>ARTICLES</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statNumber}>{stats.bookmarks}</Text>
+            <Text style={styles.statLabel}>BOOKMARKS</Text>
+          </View>
+          <View style={styles.statBox}>
+            <Text style={styles.statNumber}>{stats.likes}</Text>
+            <Text style={styles.statLabel}>LIKES</Text>
           </View>
         </View>
 
-        {/* Account Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ACCOUNT</Text>
-          <View style={styles.card}>
-            <MenuItem
-              icon="log-out-outline"
-              title="Logout"
-              subtitle="Sign out of your account"
-              onPress={handleLogout}
-            />
-          </View>
+        {/* Content Sections */}
+        <View style={styles.sectionsContainer}>
+            {/* Personalization Section */}
+            <View style={styles.section}>
+                <Text style={styles.sectionHeader}>PERSONALIZATION</Text>
+                <View style={styles.card}>
+                    <MenuItem
+                    icon="heart"
+                    title="Edit Interests"
+                    subtitle="Customize your news feed"
+                    onPress={handleEditInterests}
+                    />
+                    <MenuItem
+                    icon="notifications"
+                    title="Notifications"
+                    subtitle="Manage your alerts"
+                    onPress={() => triggerHaptic()}
+                    />
+                </View>
+            </View>
+
+            {/* Appearance Section */}
+            <View style={styles.section}>
+                <Text style={styles.sectionHeader}>APPEARANCE</Text>
+                <View style={styles.card}>
+                    <MenuItem
+                        icon="moon"
+                        title="Theme"
+                        subtitle="Dark Mode"
+                        showChevron={false}
+                        rightElement={
+                            <View style={styles.themeToggle}>
+                                <TouchableOpacity 
+                                    style={[styles.themePill, themeMode === 'light' && styles.themePillActive]}
+                                    onPress={() => { triggerHaptic(); setThemeMode('light'); }}
+                                >
+                                    <Ionicons name="sunny-outline" size={14} color={themeMode === 'light' ? '#000' : '#888'} />
+                                </TouchableOpacity>
+                                <TouchableOpacity 
+                                    style={[styles.themePill, themeMode === 'dark' && styles.themePillActive]}
+                                    onPress={() => { triggerHaptic(); setThemeMode('dark'); }}
+                                >
+                                    <Ionicons name="moon" size={14} color={themeMode === 'dark' ? '#000' : '#888'} />
+                                </TouchableOpacity>
+                            </View>
+                        }
+                    />
+                </View>
+            </View>
+
+            {/* Account Section */}
+            <View style={styles.section}>
+                <Text style={styles.sectionHeader}>ACCOUNT</Text>
+                <View style={styles.card}>
+                    <MenuItem
+                        icon="log-out"
+                        title="Logout"
+                        subtitle="Sign out of your account"
+                        onPress={handleLogout}
+                        accentColor="#EF4444"
+                    />
+                </View>
+            </View>
         </View>
 
-        {/* App Info */}
-        <View style={styles.appInfo}>
-          <Text style={styles.appInfoText}>DayStart v1.0.0</Text>
-          <Text style={styles.appInfoText}>Made with ❤️ for news lovers</Text>
+        {/* App Footer */}
+        <View style={styles.footer}>
+            <Text style={styles.footerVersion}>ELITE NEWS V2.4.0</Text>
+            <Text style={styles.footerCopyright}>Made with 💛 for news lovers</Text>
         </View>
       </ScrollView>
     </View>
@@ -274,96 +259,105 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: DarkTheme.background,
+    backgroundColor: 'black',
   },
   scrollContent: {
-    paddingBottom: Spacing.xxxl,
-  },
-  headerGradient: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingBottom: Spacing.xxxl,
+    paddingBottom: 100,
   },
   header: {
     alignItems: 'center',
-    paddingHorizontal: Spacing.xl,
+    marginBottom: 32,
   },
-  avatarContainer: {
-    marginBottom: Spacing.lg,
+  avatarWrapper: {
+    marginBottom: 20,
+    position: 'relative',
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    borderWidth: 3,
+    borderColor: Colors.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'transparent',
+    // Shadow for more depth
+    shadowColor: Colors.brand.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
   },
-  avatarText: {
-    ...Typography.presets.display,
-    fontSize: 36,
-    color: 'white',
+  avatarInitial: {
+    fontSize: 50,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    color: Colors.brand.primary,
   },
   userName: {
-    ...Typography.presets.h1,
-    fontSize: 24,
-    color: 'white',
-    marginBottom: Spacing.xs,
+    fontSize: 28,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    color: Colors.brand.primary,
+    marginBottom: 4,
   },
   userEmail: {
-    ...Typography.presets.body,
-    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+    color: Colors.text.secondary,
+    letterSpacing: 0.5,
   },
-  statsContainer: {
+  statsRow: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.lg,
-    marginTop: -Spacing.xxl,
-    gap: Spacing.sm,
+    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+    marginBottom: 40,
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: DarkTheme.surface,
-    borderRadius: Layout.radius.lg,
-    padding: Spacing.lg,
-    alignItems: 'center',
+  statBox: {
+    width: (width - 60) / 3,
+    height: 100,
+    backgroundColor: '#111',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: DarkTheme.border,
-    ...Layout.shadows.md,
+    borderColor: '#222',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  statValue: {
-    ...Typography.presets.h1,
-    fontSize: 28,
-    color: DarkTheme.brand.primary,
-    marginBottom: Spacing.xs,
+  statNumber: {
+    fontSize: 24,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    color: Colors.brand.primary,
+    marginBottom: 6,
   },
   statLabel: {
-    ...Typography.presets.caption,
-    color: DarkTheme.text.tertiary,
+    fontSize: 10,
+    color: Colors.text.tertiary,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  sectionsContainer: {
+    paddingHorizontal: 20,
   },
   section: {
-    marginTop: Spacing.xl,
-    paddingHorizontal: Spacing.xl,
+    marginBottom: 28,
   },
-  sectionTitle: {
-    ...Typography.presets.label,
-    color: DarkTheme.text.muted,
-    marginBottom: Spacing.md,
+  sectionHeader: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text.muted,
+    letterSpacing: 1.5,
+    marginBottom: 12,
+    marginLeft: 4,
   },
   card: {
-    backgroundColor: DarkTheme.surface,
-    borderRadius: Layout.radius.lg,
-    borderWidth: 1,
-    borderColor: DarkTheme.border,
+    backgroundColor: '#151515',
+    borderRadius: 20,
     overflow: 'hidden',
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: Spacing.lg,
+    padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: DarkTheme.border,
+    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   menuItemLeft: {
     flexDirection: 'row',
@@ -371,53 +365,57 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: Layout.radius.md,
-    backgroundColor: DarkTheme.brand.primary + '20',
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: Spacing.md,
+    marginRight: 16,
   },
   menuItemContent: {
     flex: 1,
   },
   menuItemTitle: {
-    ...Typography.presets.body,
-    color: DarkTheme.text.primary,
+    fontSize: 16,
     fontWeight: '600',
+    color: 'white',
     marginBottom: 2,
   },
   menuItemSubtitle: {
-    ...Typography.presets.bodySmall,
-    color: DarkTheme.text.tertiary,
+    fontSize: 12,
+    color: Colors.text.tertiary,
   },
-  themeButtons: {
+  themeToggle: {
     flexDirection: 'row',
-    gap: Spacing.xs,
+    backgroundColor: '#222',
+    borderRadius: 20,
+    padding: 4,
+    gap: 4,
   },
-  themeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: Layout.radius.md,
-    backgroundColor: DarkTheme.surfaceElevated,
+  themePill: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: DarkTheme.border,
   },
-  themeButtonActive: {
-    backgroundColor: DarkTheme.brand.primary,
-    borderColor: DarkTheme.brand.primary,
+  themePillActive: {
+    backgroundColor: Colors.brand.primary,
   },
-  appInfo: {
+  footer: {
     alignItems: 'center',
-    marginTop: Spacing.xxxl,
-    paddingHorizontal: Spacing.xl,
+    marginTop: 20,
+    marginBottom: 40,
   },
-  appInfoText: {
-    ...Typography.presets.caption,
-    color: DarkTheme.text.muted,
-    marginBottom: Spacing.xs,
+  footerVersion: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text.muted,
+    letterSpacing: 2,
+    marginBottom: 8,
+  },
+  footerCopyright: {
+    fontSize: 13,
+    color: Colors.text.secondary,
   },
 });
