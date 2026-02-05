@@ -9,195 +9,222 @@ import { Dimensions } from 'react-native';
 const { width, height } = Dimensions.get('window');
 
 // ────────────────────────────────────────────────────────
-// THEME COLORS
+// PREMIUM COLOR PALETTE
+// Calm, refined, editorial aesthetic for long reading sessions
 // ────────────────────────────────────────────────────────
 
 export const DarkTheme = {
-    // Base
-    // Base
-    background: '#000000',
-    surface: '#1C1C1E',
-    surfaceElevated: '#2C2C2E',
+    // Base - Deep charcoal, not pure black
+    background: '#0A0A0B',
+    surface: '#151517',
+    surfaceElevated: '#1E1E21',
 
-    // Brand
+    // Brand - Warm bronze/champagne gold (sophisticated, calm)
     brand: {
-        primary: '#FACC15',      // Premium Gold (matches Search)
-        secondary: '#2563EB',    // Blue secondary
-        tertiary: '#EF4444',     // Red accent
+        primary: '#D4A574',      // Warm bronze - main accent
+        secondary: '#74A5D4',    // Muted blue
+        tertiary: '#D47A74',     // Muted coral
     },
 
-    // Text
+    // Text - Off-white for comfort, refined grays
     text: {
-        primary: '#FFFFFF',
-        secondary: '#A1A1AA',    // Zinc 400
-        tertiary: '#71717A',     // Zinc 500
-        muted: '#52525B',        // Zinc 600
-        inverse: '#000000',
+        primary: '#F5F5F7',      // Off-white for main content
+        secondary: '#A8A8AD',    // Medium gray for supporting text
+        tertiary: '#6E6E73',     // Muted gray for metadata
+        muted: '#48484D',        // Very subtle text
+        inverse: '#0A0A0B',      // For light backgrounds
     },
 
     // UI Elements
-    border: '#27272A',           // Zinc 800
-    borderLight: '#3F3F46',
-    overlay: 'rgba(0, 0, 0, 0.8)',
+    border: '#2C2C2E',           // Subtle dividers
+    borderLight: '#3A3A3C',      // Slightly more visible
+    overlay: 'rgba(10, 10, 11, 0.92)',
 
-    // Semantic
-    success: '#10B981',
-    warning: '#F59E0B',
-    error: '#EF4444',
-    info: '#3B82F6',
+    // Semantic - Muted, calm tones
+    success: '#6EBF8B',
+    warning: '#D4A574',          // Uses accent color
+    error: '#D47A74',
+    info: '#74A5D4',
 };
 
 export const LightTheme = {
-    // Base
-    background: '#FFFFFF',
-    surface: '#F8F9FA',
+    // Base - Warm off-white, pure white cards
+    background: '#FAFAF9',
+    surface: '#FFFFFF',
     surfaceElevated: '#FFFFFF',
 
-    // Brand (same as dark for consistency)
+    // Brand - Deeper bronze for better contrast on light
     brand: {
-        primary: '#FACC15',
-        secondary: '#2563EB',
-        tertiary: '#EF4444',
+        primary: '#B8935E',      // Deeper bronze
+        secondary: '#6091C7',    // Deeper muted blue
+        tertiary: '#C76860',     // Deeper muted coral
     },
 
-    // Text
+    // Text - Near-black, balanced grays
     text: {
-        primary: '#0A0A0A',
-        secondary: '#404040',
-        tertiary: '#737373',
-        muted: '#A3A3A3',
-        inverse: '#FFFFFF',
+        primary: '#1A1A1B',      // Near-black for main content
+        secondary: '#5E5E62',    // Medium gray
+        tertiary: '#8E8E93',     // Light gray for metadata
+        muted: '#C7C7CC',        // Very light gray
+        inverse: '#FAFAF9',      // For dark backgrounds
     },
 
     // UI Elements
-    border: '#E5E7EB',
-    borderLight: '#F3F4F6',
-    overlay: 'rgba(0, 0, 0, 0.5)',
+    border: '#E5E5E7',           // Subtle dividers
+    borderLight: '#F2F2F7',      // Very light borders
+    overlay: 'rgba(26, 26, 27, 0.5)',
 
-    // Semantic
-    success: '#10B981',
-    warning: '#F59E0B',
-    error: '#EF4444',
-    info: '#3B82F6',
+    // Semantic - Deeper muted tones
+    success: '#5FA876',
+    warning: '#B8935E',          // Uses accent color
+    error: '#C76860',
+    info: '#6091C7',
 };
 
 // Default to dark theme (will be replaced with theme context)
 export const Colors = DarkTheme;
 
 // ────────────────────────────────────────────────────────
-// ENHANCED TYPOGRAPHY
+// PREMIUM TYPOGRAPHY SYSTEM
+// Modern sans-serif, editorial hierarchy, optimized for reading
 // ────────────────────────────────────────────────────────
 
 import { Platform } from 'react-native';
 
 export const Typography = {
-    // Font Sizes
+    // Font Families
+    fonts: {
+        // Primary: Clean, modern sans-serif for all content
+        primary: Platform.OS === 'ios' ? 'System' : 'Roboto',
+        // System fonts ensure perfect rendering and consistency
+    },
+
+    // Font Sizes (optimized for news content)
     sizes: {
-        display: 48,    // Hero headlines
-        xxxl: 40,       // Large titles
-        xxl: 32,        // Section titles
-        xl: 24,         // Card titles
-        lg: 20,         // Subtitles
-        md: 16,         // Body text
-        sm: 14,         // Small body
+        display: 40,    // Hero headlines
+        xxxl: 28,       // Primary headlines
+        xxl: 22,        // Secondary headlines
+        xl: 18,         // Tertiary headlines
+        lg: 17,         // Body large
+        md: 15,         // Standard body
+        sm: 13,         // Small body
         xs: 12,         // Captions
-        xxs: 10,        // Labels
+        xxs: 11,        // Labels
     },
 
     // Font Weights
     weights: {
-        light: '300' as const,
         regular: '400' as const,
         medium: '500' as const,
         semibold: '600' as const,
         bold: '700' as const,
-        extrabold: '800' as const,
-        black: '900' as const,
     },
 
-    // Line Heights (relative to font size)
+    // Line Heights (absolute values for precision)
     lineHeights: {
-        tight: 1.2,
-        normal: 1.5,
-        relaxed: 1.75,
+        display: 48,
+        xxxl: 36,
+        xxl: 30,
+        xl: 26,
+        lg: 28,
+        md: 24,
+        sm: 20,
+        xs: 16,
+        xxs: 14,
     },
 
     // Letter Spacing
     letterSpacing: {
-        tighter: -0.8,
-        tight: -0.4,
-        normal: 0,
-        wide: 0.4,
+        tight: -0.6,
+        normal: -0.4,
+        slight: -0.2,
+        none: 0,
+        wide: 0.2,
         wider: 0.8,
-        widest: 1.2,
     },
 
-    // Preset Styles
+    // Preset Styles (ready-to-use combinations)
     presets: {
+        // Display - Hero headlines, landing pages
         display: {
-            fontSize: 48,
-            fontWeight: '700' as const, // Bold for Playfair
-            lineHeight: 56,
-            letterSpacing: -0.8,
-            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+            fontSize: 40,
+            fontWeight: '700' as const,
+            lineHeight: 48,
+            letterSpacing: -0.6,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // H1 - Primary headlines, article titles
         h1: {
-            fontSize: 32,
+            fontSize: 28,
             fontWeight: '700' as const,
-            lineHeight: 40,
+            lineHeight: 36,
             letterSpacing: -0.4,
-            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // H2 - Secondary headlines, section titles
         h2: {
-            fontSize: 24,
-            fontWeight: '700' as const,
-            lineHeight: 32,
-            letterSpacing: 0,
-            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+            fontSize: 22,
+            fontWeight: '600' as const,
+            lineHeight: 30,
+            letterSpacing: -0.2,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // H3 - Tertiary headlines, subsections
         h3: {
-            fontSize: 20,
-            fontWeight: '700' as const,
+            fontSize: 18,
+            fontWeight: '600' as const,
+            lineHeight: 26,
+            letterSpacing: 0,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
+        },
+
+        // Body Large - Article body, important content
+        bodyLarge: {
+            fontSize: 17,
+            fontWeight: '400' as const,
             lineHeight: 28,
             letterSpacing: 0,
-            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // Body - Standard UI text, descriptions
         body: {
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: '400' as const,
             lineHeight: 24,
             letterSpacing: 0,
-            // Keep System font for readability, matching Search page logic
-            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
-        bodyLarge: {
-            fontSize: 18,
-            fontWeight: '400' as const,
-            lineHeight: 28,
-            letterSpacing: 0,
-            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-        },
+
+        // Body Small - Supporting text, captions
         bodySmall: {
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: '400' as const,
-            lineHeight: 21,
+            lineHeight: 20,
             letterSpacing: 0,
-            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // Caption - Metadata, timestamps
         caption: {
             fontSize: 12,
             fontWeight: '500' as const,
             lineHeight: 16,
-            letterSpacing: 0.4,
-            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+            letterSpacing: 0.2,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
+
+        // Label - Category tags, uppercase labels
         label: {
-            fontSize: 12,
-            fontWeight: '700' as const,
-            lineHeight: 16,
-            letterSpacing: 1.2,
+            fontSize: 11,
+            fontWeight: '600' as const,
+            lineHeight: 14,
+            letterSpacing: 0.8,
             textTransform: 'uppercase' as const,
-            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
         },
     },
 };

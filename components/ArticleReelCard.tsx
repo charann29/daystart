@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   container: {
     width: REEL_WIDTH,
     height: REEL_HEIGHT,
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   },
   loadingSkeleton: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22, // Slightly larger for impact
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     fontWeight: '700',
     color: 'white',
     lineHeight: 30,

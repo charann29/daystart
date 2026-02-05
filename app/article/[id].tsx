@@ -24,7 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/DesignSystem';
+import { Colors, Typography } from '@/constants/DesignSystem';
 import { useArticleInteractions } from '@/hooks/useArticleInteractions';
 import { supabase } from '@/lib/supabase';
 
@@ -251,7 +251,7 @@ export default function ArticleDetailScreen() {
       <Stack.Screen 
         options={{ 
           headerShown: false,
-          contentStyle: { backgroundColor: '#000' }, // Ensure navigation container is black
+          contentStyle: { backgroundColor: Colors.background }, // Ensure navigation container is black
         }} 
       />
 
@@ -369,7 +369,7 @@ export default function ArticleDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
   },
   scrollView: {
     flex: 1,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 300, // Fixed height within scroll
     position: 'relative',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: Colors.surface,
   },
   headerImage: {
     width: '100%',
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   },
   loadingSkeleton: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -419,12 +419,12 @@ const styles = StyleSheet.create({
   contentContainer: {
     paddingHorizontal: 24,
     paddingBottom: 40,
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
   },
   contentHeader: {
     paddingTop: 24,
     paddingBottom: 0,
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
   },
   
   // Typography
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 32, // More impact
     fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     lineHeight: 40,
     marginBottom: 16,
     letterSpacing: -0.5,
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   timeText: {
-    color: '#8E8E93',
+    color: Colors.text.tertiary,
     fontSize: 13,
     fontWeight: '500',
     textTransform: 'uppercase',
@@ -484,13 +484,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fontButtonText: {
-    color: '#C7C7CC',
+    color: Colors.text.muted,
     fontWeight: '600',
   },
 
   // Body Text
   bodyText: {
-    color: '#E5E5E5', // Slightly off-white for body
+    color: Colors.text.primary, // Slightly off-white for body
     lineHeight: 28,
     fontWeight: '400',
     fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     marginBottom: 20,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     letterSpacing: -0.3,
   },
   relatedCard: {
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 8,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: Colors.surface,
   },
   relatedContent: {
     flex: 1,

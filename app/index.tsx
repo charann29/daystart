@@ -4,7 +4,7 @@
  * Matches user screenshot.
  */
 
-import { Colors } from '@/constants/DesignSystem';
+import { Colors, Typography } from '@/constants/DesignSystem';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
@@ -36,13 +36,13 @@ export default function Landing() {
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Dark Modal Background */}
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#0A0C10' }]} />
+      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: Colors.background }]} />
       
       <View style={styles.safeArea}>
         
         {/* Top Header */}
         <Animated.View entering={FadeInDown.delay(200).duration(600)} style={styles.header}>
-          <Text style={styles.headerLogo}>dayStart</Text>
+          <Text style={styles.headerLogo}>dayStart.ai</Text>
           <TouchableOpacity 
             style={styles.signInBtn}
             onPress={handlePress}
@@ -99,6 +99,7 @@ export default function Landing() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
   },
   safeArea: {
     flex: 1,
@@ -117,16 +118,16 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
     fontStyle: 'italic',
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     letterSpacing: -0.5,
   },
   signInBtn: {
     paddingVertical: 10,
     paddingHorizontal: 22,
-    backgroundColor: '#1A1D23',
+    backgroundColor: Colors.surface,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: Colors.borderLight,
   },
   signInText: {
     color: 'white',
@@ -149,11 +150,11 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 24,
-    backgroundColor: '#111419',
+    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
+    borderColor: Colors.border,
   },
   iconGlow: {
     position: 'absolute',
@@ -167,16 +168,15 @@ const styles = StyleSheet.create({
     marginBottom: 60,
   },
   mainTitle: {
+    ...Typography.presets.display,
     fontSize: 54,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
-    color: 'white',
+    color: Colors.text.primary,
     textAlign: 'center',
-    letterSpacing: -1,
     marginBottom: 16,
   },
   tagline: {
     fontSize: 20,
-    color: 'rgba(255,255,255,0.6)',
+    color: Colors.text.secondary,
     textAlign: 'center',
     lineHeight: 30,
     letterSpacing: 0.3,

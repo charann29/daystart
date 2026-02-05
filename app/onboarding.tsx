@@ -222,7 +222,7 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F1116', // Deep charcoal/black
+    backgroundColor: Colors.background, // Deep charcoal/black
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   progressText: {
     ...Type.label,
     fontSize: 10,
-    color: '#64748B',
+    color: Colors.text.tertiary,
     letterSpacing: 1,
   },
   stepText: {
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   track: {
     height: 4,
-    backgroundColor: '#1E293B',
+    backgroundColor: Colors.surface,
     borderRadius: 2,
   },
   bar: {
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: '#94A3B8',
+    color: Colors.text.secondary,
     lineHeight: 22,
   },
   gridContainer: {
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#1E293B',
+    backgroundColor: Colors.surface,
     borderWidth: 2,
     borderColor: 'transparent',
     marginBottom: 12, // Gap replacement
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     ...Type.label,
     fontSize: 11,
-    color: '#64748B',
+    color: Colors.text.tertiary,
     marginBottom: Spacing.md,
     letterSpacing: 1,
   },
@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: Colors.borderLight,
   },
   chipActive: {
     backgroundColor: Colors.brand.primary,
@@ -380,9 +380,9 @@ const styles = StyleSheet.create({
     right: 0,
     padding: Spacing.xl,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-    backgroundColor: '#0F1116', // Match bg
+    backgroundColor: Colors.background, // Match bg
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: Colors.surface,
   },
   continueBtn: {
     height: 56,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   continueBtnDisabled: {
-    backgroundColor: '#334155',
+    backgroundColor: Colors.borderLight,
     opacity: 0.5,
   },
   continueText: {
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   countText: {
-    color: '#64748B',
+    color: Colors.text.tertiary,
     fontSize: 12,
     textAlign: 'center',
   },

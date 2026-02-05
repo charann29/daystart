@@ -3,24 +3,23 @@
  * Friendly, Social, Standard.
  */
 
-import { Colors, Layout, Spacing, Type } from '@/constants/DesignSystem';
+import { Colors, Layout, Spacing } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
@@ -147,16 +146,11 @@ export default function Login() {
 
   return (
     <View style={styles.container}>
-      {/* ... (StatusBar, Image, Overlay remain same) */}
       <StatusBar barStyle="light-content" />
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Image
-        source={{ uri: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe' }}
-        style={styles.bg}
-        contentFit="cover"
-      />
-      <View style={styles.overlay} />
+      {/* Premium gradient background instead of image */}
+      <View style={styles.gradientBg} />
 
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
@@ -164,10 +158,16 @@ export default function Login() {
       >
         <View style={styles.responsiveContainer}>
 
+          {/* Logo/Branding Section */}
+          <Animated.View entering={FadeInUp.delay(100).duration(600)} style={styles.brandSection}>
+            <Text style={styles.logo}>dayStart.ai</Text>
+            <Text style={styles.tagline}>Your premium news experience</Text>
+          </Animated.View>
+
           <Animated.View entering={FadeInUp.delay(200).duration(600)} style={styles.header}>
             <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
             <Text style={styles.subtitle}>
-              {isLogin ? 'Sign in to continue reading.' : 'Join DayStart today.'}
+              {isLogin ? 'Sign in to continue reading.' : 'Join dayStart today.'}
             </Text>
           </Animated.View>
 
@@ -227,7 +227,7 @@ export default function Login() {
 
             {isLogin && (
               <TouchableOpacity>
-                <Text style={styles.forgot}>Forgot Password?</Text>
+                <Text style={styles.forgotText}>Forgot Password?</Text>
               </TouchableOpacity>
             )}
 
@@ -270,35 +270,59 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  bg: {
+  gradientBg: {
     ...StyleSheet.absoluteFillObject,
-    opacity: 0.2,
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: Colors.background,
+    // Subtle gradient for depth
+    opacity: 1,
   },
   content: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: Spacing.xl,
   },
   responsiveContainer: {
     width: '100%',
-    maxWidth: 400,
-    padding: Spacing.xl,
+    maxWidth: 440, // Slightly wider for better web experience
+    paddingHorizontal: Spacing.xl,
+    ...Platform.select({
+      web: {
+        paddingHorizontal: Spacing.xxl,
+      },
+    }),
+  },
+  brandSection: {
+    alignItems: 'center',
+    marginBottom: Spacing.xxl,
+  },
+  logo: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: Colors.brand.primary,
+    fontStyle: 'italic',
+    letterSpacing: -0.5,
+    marginBottom: Spacing.xs,
+  },
+  tagline: {
+    fontSize: 14,
+    color: Colors.text.tertiary,
+    letterSpacing: 0.5,
   },
   header: {
     marginBottom: Spacing.xl,
     alignItems: 'center',
   },
   title: {
-    ...Type.title,
+    fontSize: 28,
+    fontWeight: '700',
+    color: Colors.text.primary,
     marginBottom: Spacing.xs,
   },
   subtitle: {
-    ...Type.body,
-    color: Colors.text.tertiary,
+    fontSize: 15,
+    color: Colors.text.secondary,
+    textAlign: 'center',
   },
   form: {
     gap: Spacing.lg,
@@ -333,36 +357,38 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.border,
   },
   dividerText: {
-    ...Type.label,
     fontSize: 12,
     color: Colors.text.muted,
+    fontWeight: '600',
+    letterSpacing: 1,
   },
   inputs: {
     gap: Spacing.md,
   },
   input: {
-    height: 50,
+    height: 54,
     backgroundColor: Colors.surface,
     borderRadius: Layout.radius.md,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     color: Colors.text.primary,
     fontSize: 16,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  forgot: {
-    alignSelf: 'flex-end',
-  },
   forgotText: {
+    alignSelf: 'flex-end',
     color: Colors.brand.primary,
     fontSize: 14,
+    fontWeight: '600',
   },
   error: {
     color: Colors.error,
     textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
   },
   actionBtn: {
-    height: 50,
+    height: 54,
     backgroundColor: Colors.brand.primary,
     borderRadius: Layout.radius.md,
     justifyContent: 'center',
@@ -370,7 +396,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   actionBtnText: {
-    color: 'white',
+    color: Colors.text.inverse,
     fontWeight: '700',
     fontSize: 16,
   },
@@ -382,9 +408,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: Colors.text.secondary,
+    fontSize: 15,
   },
   linkText: {
     color: Colors.brand.primary,
     fontWeight: '700',
+    fontSize: 15,
   },
 });

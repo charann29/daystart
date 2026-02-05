@@ -1,4 +1,4 @@
-import { DarkTheme } from '@/constants/DesignSystem';
+import { Colors, Typography } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -236,7 +236,7 @@ export default function SearchScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={DarkTheme.brand.primary} />
+          <ActivityIndicator color={Colors.brand.primary} />
         </View>
       ) : (
         <FlatList
@@ -259,7 +259,7 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000', // Deep black
+    backgroundColor: Colors.background,
   },
   header: {
     paddingHorizontal: 20,
@@ -267,9 +267,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   headerTitle: {
+    ...Typography.presets.display,
     fontSize: 42,
-    color: '#fff',
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    color: Colors.text.primary,
     letterSpacing: -0.5,
   },
   searchBarContainer: {
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1C1C1E',
+    backgroundColor: Colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
     height: 52,
@@ -299,22 +299,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 24,
-    backgroundColor: '#1C1C1E',
+    backgroundColor: Colors.surface,
     marginRight: 10,
     borderWidth: 1,
     borderColor: '#333',
   },
   pillActive: {
-    backgroundColor: '#FACC15', // Yellow/Gold accent
-    borderColor: '#FACC15',
+    backgroundColor: Colors.brand.primary,
+    borderColor: Colors.brand.primary,
   },
   pillText: {
-    color: '#A1A1AA',
+    color: Colors.text.secondary,
     fontSize: 14,
     fontWeight: '500',
   },
   pillTextActive: {
-    color: '#000',
+    color: Colors.text.inverse,
     fontWeight: '600',
   },
   sectionHeader: {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    color: '#52525B', // Dark gray text
+    color: Colors.text.muted,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.2,
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardCategory: {
-    color: '#FACC15',
+    color: Colors.brand.primary,
     fontSize: 10,
     fontWeight: '700',
     marginBottom: 8,
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 24,
     marginBottom: 10,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
   },
   cardMeta: {
     flexDirection: 'row',

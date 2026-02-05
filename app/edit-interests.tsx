@@ -228,13 +228,13 @@ export default function EditInterests() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F1116',
+    backgroundColor: Colors.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0F1116',
+    backgroundColor: Colors.background,
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -268,13 +268,13 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: '#94A3B8',
+    color: Colors.text.secondary,
     lineHeight: 22,
     marginBottom: Spacing.md,
   },
   currentCount: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: Colors.text.secondary,
   },
   gridContainer: {
     flexDirection: 'row',
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#1E293B',
+    backgroundColor: Colors.surface,
     borderWidth: 2,
     borderColor: 'transparent',
     marginBottom: 12,
@@ -330,9 +330,9 @@ const styles = StyleSheet.create({
     right: 0,
     padding: Spacing.xl,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-    backgroundColor: '#0F1116',
+    backgroundColor: Colors.background,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: Colors.surface,
   },
   saveBtn: {
     height: 56,
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   saveBtnDisabled: {
-    backgroundColor: '#334155',
+    backgroundColor: Colors.borderLight,
     opacity: 0.5,
   },
   saveText: {
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   countText: {
-    color: '#64748B',
+    color: Colors.text.tertiary,
     fontSize: 12,
     textAlign: 'center',
   },

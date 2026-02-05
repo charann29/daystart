@@ -1,4 +1,4 @@
-import { Colors } from '@/constants/DesignSystem';
+import { Colors, Typography } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,15 +6,15 @@ import * as Haptics from 'expo-haptics';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    Alert,
-    Dimensions,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Dimensions,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 const { width } = Dimensions.get('window');
@@ -217,13 +217,13 @@ export default function ProfileScreen() {
                                     style={[styles.themePill, themeMode === 'light' && styles.themePillActive]}
                                     onPress={() => { triggerHaptic(); setThemeMode('light'); }}
                                 >
-                                    <Ionicons name="sunny-outline" size={14} color={themeMode === 'light' ? '#000' : '#888'} />
+                                    <Ionicons name="sunny-outline" size={14} color={themeMode === 'light' ? Colors.background : '#888'} />
                                 </TouchableOpacity>
                                 <TouchableOpacity 
                                     style={[styles.themePill, themeMode === 'dark' && styles.themePillActive]}
                                     onPress={() => { triggerHaptic(); setThemeMode('dark'); }}
                                 >
-                                    <Ionicons name="moon" size={14} color={themeMode === 'dark' ? '#000' : '#888'} />
+                                    <Ionicons name="moon" size={14} color={themeMode === 'dark' ? Colors.background : '#888'} />
                                 </TouchableOpacity>
                             </View>
                         }
@@ -290,12 +290,12 @@ const styles = StyleSheet.create({
   },
   avatarInitial: {
     fontSize: 50,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     color: Colors.brand.primary,
   },
   userName: {
     fontSize: 28,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     color: Colors.brand.primary,
     marginBottom: 4,
   },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   statNumber: {
     fontSize: 24,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     color: Colors.brand.primary,
     marginBottom: 6,
   },
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   card: {
-    backgroundColor: '#151515',
+    backgroundColor: Colors.surface,
     borderRadius: 20,
     overflow: 'hidden',
   },

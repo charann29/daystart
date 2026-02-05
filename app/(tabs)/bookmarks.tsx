@@ -24,10 +24,8 @@ const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 88 : 70;
 const HEADER_HEIGHT = Platform.OS === 'ios' ? 140 : 120; // Slightly more for better gradient fade
 
-const REEL_WIDTH = Platform.OS === 'web' ? Math.min(windowWidth, Layout.webMaxWidth) : windowWidth;
-const REEL_HEIGHT = Platform.OS === 'web' 
-  ? Math.min(windowHeight, Layout.webMaxHeight) 
-  : windowHeight - TAB_BAR_HEIGHT; // Full height under overlay
+const REEL_WIDTH = windowWidth;
+const REEL_HEIGHT = windowHeight - TAB_BAR_HEIGHT;
 
 interface Article {
   id: number;
@@ -237,7 +235,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 2,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
     textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
@@ -257,7 +255,7 @@ const styles = StyleSheet.create({
     height: REEL_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
   },
   footerContent: {
     alignItems: 'center',
@@ -267,7 +265,7 @@ const styles = StyleSheet.create({
     ...Typography.presets.h3,
     color: '#fff',
     marginTop: 20,
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontFamily: Typography.fonts.primary,
   },
   footerSubtitle: {
     ...Typography.presets.body,
@@ -283,7 +281,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
   },
   exploreBtnText: {
-    color: '#000',
+    color: Colors.background,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -292,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.xxxl,
-    backgroundColor: '#000',
+    backgroundColor: Colors.background,
   },
   emptyIconContainer: {
     width: 120,

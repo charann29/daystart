@@ -20,7 +20,7 @@ export function NewsCard({ image, category, title, source, time, isFeatured = fa
       <Image source={{ uri: image }} style={styles.image} contentFit="cover" transition={1000} />
       
       <LinearGradient
-        colors={['transparent', 'rgba(2, 6, 23, 0.8)', '#020617']}
+        colors={['transparent', 'rgba(2, 6, 23, 0.8)', Colors.background]}
         style={styles.gradient}
       >
         <View style={styles.content}>
