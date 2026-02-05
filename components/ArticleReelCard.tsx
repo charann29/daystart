@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16, 
     fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold_Italic' : 'serif',
-    fontWeight: '800', // font-bold
+    fontWeight: '600', // font-bold
     color: 'white',
     lineHeight: 26, 
     marginBottom: 12, // mb-6

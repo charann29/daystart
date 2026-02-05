@@ -16,6 +16,21 @@ import { useEffect } from 'react';
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
 
+import * as SystemUI from 'expo-system-ui';
+
+// ... imports
+
+// Custom Deep Black Theme
+const BlackTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: '#000000',
+    card: '#000000',
+    border: '#1a1a1a',
+  },
+};
+
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { session, isLoading: authLoading, hasCompletedOnboarding } = useAuth();
@@ -28,6 +43,11 @@ function RootLayoutNav() {
     PlayfairDisplay_400Regular_Italic,
     PlayfairDisplay_700Bold_Italic,
   });
+
+  useEffect(() => {
+    // Set root view background to black to prevent white flash
+    SystemUI.setBackgroundColorAsync('#000000');
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded && !authLoading) {
@@ -53,15 +73,12 @@ function RootLayoutNav() {
   }
 
   return (
-    <NavigationThemeProvider value={DarkTheme}>
+    <NavigationThemeProvider value={BlackTheme}>
       <Stack
         screenOptions={{
-          contentStyle: { backgroundColor: '#000' },
-          animation: 'slide_from_right',
-          presentation: 'card',
-          gestureEnabled: true,
-          gestureDirection: 'horizontal',
           headerShown: false,
+          contentStyle: { backgroundColor: '#000' },
+          gestureEnabled: true,
         }}
       >
         <Stack.Screen name="index" />
@@ -69,7 +86,7 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        {/* Article uses dynamic ID, configured in file or matches default */}
+        {/* Article uses dynamic ID */}
       </Stack>
       <StatusBar style="light" />
     </NavigationThemeProvider>

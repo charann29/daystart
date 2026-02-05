@@ -14,7 +14,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -78,27 +78,90 @@ export default function ArticleDetailScreen() {
 
   const fetchRelatedArticles = async () => {
     try {
-      if (!article.Category) return;
-      
+      const rawCat = article.Category;
+      const currentCategory = (rawCat && rawCat !== 'null' && rawCat !== 'undefined') ? rawCat : null;
       const excludeIds = [...historyIds, article.id].filter(id => typeof id === 'number' && !isNaN(id));
-
-      // Supabase filter: .not('id', 'in', '(1,2,3)')
       const excludeString = `(${excludeIds.join(',')})`;
 
-      let query = supabase
-        .from('Articles')
-        .select('*')
-        .eq('Category', article.Category)
-        .limit(5);
+      let finalArticles: Article[] = [];
 
-      if (excludeIds.length > 0) {
-        query = query.not('id', 'in', excludeString);
+      // 1. Try to fetch same category first (if category exists)
+      if (currentCategory) {
+        let query = supabase
+          .from('Articles')
+          .select('*')
+          .eq('Category', currentCategory)
+          .limit(5);
+
+        if (excludeIds.length > 0) {
+          query = query.not('id', 'in', excludeString);
+        }
+
+        const { data: sameCategoryData } = await query;
+        if (sameCategoryData) {
+          finalArticles = sameCategoryData;
+        }
       }
 
-      const { data, error } = await query;
+      // 2. If not enough, fetch fallback articles
+      if (finalArticles.length < 5) {
+        const needed = 5 - finalArticles.length;
+        
+        // Fetch more than needed to allow for filtering
+        let fallbackQuery = supabase
+          .from('Articles')
+          .select('*')
+          .limit(20);
 
-      if (error) throw error;
-      setRelatedArticles(data || []);
+        // If we have a category, exclude it from fallback (to prioritize diversity)
+        // If we DON'T have a category, just fetch anything
+        if (currentCategory) {
+           fallbackQuery = fallbackQuery.neq('Category', currentCategory);
+        }
+
+        if (excludeIds.length > 0) {
+          fallbackQuery = fallbackQuery.not('id', 'in', excludeString);
+        }
+
+        const { data: fallbackData } = await fallbackQuery;
+        
+        if (fallbackData) {
+           const usedCategories = new Set<string>();
+           if (currentCategory) usedCategories.add(currentCategory);
+           finalArticles.forEach(a => {
+             if (a.Category) usedCategories.add(a.Category);
+           });
+
+           const diverseFallback: Article[] = [];
+           
+           // First pass: try to add unique categories
+           for (const item of fallbackData) {
+             if (item.Category && !usedCategories.has(item.Category)) {
+               diverseFallback.push(item);
+               usedCategories.add(item.Category);
+             }
+             if (diverseFallback.length >= needed) break;
+           }
+
+           // Second pass: fill with anything unique by ID
+           if (diverseFallback.length < needed) {
+             for (const item of fallbackData) {
+               // Check if already in finalArticles or diverseFallback
+               const isAlreadyIncluded = finalArticles.some(fa => fa.id === item.id) || 
+                                         diverseFallback.some(df => df.id === item.id);
+               
+               if (!isAlreadyIncluded) {
+                 diverseFallback.push(item);
+               }
+               if (diverseFallback.length >= needed) break;
+             }
+           }
+           
+           finalArticles = [...finalArticles, ...diverseFallback];
+        }
+      }
+
+      setRelatedArticles(finalArticles.slice(0, 5));
     } catch (error) {
       console.error('Error fetching related articles:', error);
     }
@@ -290,7 +353,7 @@ export default function ArticleDetailScreen() {
                       <View style={styles.relatedContent}>
                         <Text style={styles.relatedTitle} numberOfLines={2}>{item.Title}</Text>
                         <Text style={styles.relatedMeta}>
-                             Read Now
+                             {item.Category?.toUpperCase() || 'NEWS'}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -340,9 +403,9 @@ const styles = StyleSheet.create({
     zIndex: 100, // High z-index to stay on top
   },
   iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     overflow: 'hidden',
   },
   glassBackground: {
@@ -479,3 +542,5 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+
+

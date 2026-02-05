@@ -1,4 +1,4 @@
-import { DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { DarkTheme } from '@/constants/DesignSystem';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,6 +7,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
+    Dimensions,
     FlatList,
     Platform,
     StatusBar,
@@ -16,9 +17,11 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const RECENT_SEARCHES_KEY = '@recent_searches';
-const MAX_RECENT_SEARCHES = 5;
+const MAX_RECENT_SEARCHES = 3;
+const { width } = Dimensions.get('window');
 
 interface Article {
   id: number;
@@ -33,27 +36,27 @@ interface Article {
 
 export default function SearchScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<Article[]>([]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const categories = ['Technology', 'Business', 'Science', 'Sports', 'Entertainment', 'Health'];
+  // Added "Trending" categories
+  const categories = ['Artificial Intelligence', 'Global Finance', 'Technology', 'Startups', 'Venture Capital'];
 
   useEffect(() => {
     loadRecentSearches();
+    // Fetch initial "Trending" data
+    performSearch(''); 
   }, []);
 
   // Debounced search
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (searchQuery.trim()) {
-        performSearch(searchQuery);
-      } else {
-        setResults([]);
-      }
-    }, 300);
+      performSearch(searchQuery);
+    }, 400);
 
     return () => clearTimeout(timer);
   }, [searchQuery, selectedCategory]);
@@ -82,27 +85,38 @@ export default function SearchScreen() {
   const performSearch = async (query: string) => {
     setLoading(true);
     try {
-      let searchQuery = supabase
+      let dbQuery = supabase
         .from('Articles')
         .select('id, Title, Summary, Content, "Image URL", "Article Link", Category, "Company Name"')
-        .or(`Title.ilike.%${query}%,Summary.ilike.%${query}%,Content.ilike.%${query}%`)
+        .order('id', { ascending: false }) // Latest first for trending
         .limit(20);
 
-      if (selectedCategory) {
-        searchQuery = searchQuery.eq('Category', selectedCategory);
+      const trimmedQuery = query.trim();
+
+      // If search query exists, filter by it
+      if (trimmedQuery) {
+        dbQuery = dbQuery.or(`Title.ilike.%${trimmedQuery}%,Summary.ilike.%${trimmedQuery}%,Content.ilike.%${trimmedQuery}%`);
       }
 
-      const { data, error } = await searchQuery;
+      // If category selected, filter by it
+      if (selectedCategory) {
+        // Simple mapping for display pills to DB categories if needed, strict match for now
+        // For "Artificial Intelligence", db might have "AI" or "Tech". 
+        // Assuming strict match for now based on previous files.
+        // Or using ilike for looser matching
+        dbQuery = dbQuery.ilike('Category', `%${selectedCategory}%`);
+      }
+
+      const { data, error } = await dbQuery;
 
       if (error) throw error;
       setResults(data || []);
       
-      if (query.trim()) {
-        saveRecentSearch(query.trim());
+      if (trimmedQuery) {
+        saveRecentSearch(trimmedQuery);
       }
     } catch (error) {
       console.error('Search error:', error);
-      setResults([]);
     } finally {
       setLoading(false);
     }
@@ -124,38 +138,41 @@ export default function SearchScreen() {
     });
   };
 
-  const handleRecentSearchPress = (query: string) => {
-    setSearchQuery(query);
-  };
+  const renderArticle = ({ item }: { item: Article }) => {
+    const minutes = Math.ceil((item.Content || item.Summary || '').split(/\s+/).length / 200);
 
-  const clearRecentSearches = async () => {
-    setRecentSearches([]);
-    await AsyncStorage.removeItem(RECENT_SEARCHES_KEY);
-  };
+    return (
+      <TouchableOpacity 
+        style={styles.card} 
+        onPress={() => handleArticlePress(item)} 
+        activeOpacity={0.8}
+      >
+        <View style={styles.cardContent}>
+           {item.Category && (
+             <Text style={styles.cardCategory}>{item.Category.toUpperCase()}</Text>
+           )}
+           <Text style={styles.cardTitle} numberOfLines={3}>{item.Title}</Text>
+           
+           <View style={styles.cardMeta}>
+             <Text style={styles.cardSource}>
+               {item['Company Name'] ? item['Company Name'].toUpperCase() : 'NEWS'}
+             </Text>
+             <View style={styles.dot} />
+             <Text style={styles.cardTime}>{minutes} MIN READ</Text>
+           </View>
+        </View>
 
-  const renderArticle = ({ item }: { item: Article }) => (
-    <TouchableOpacity style={styles.resultCard} onPress={() => handleArticlePress(item)} activeOpacity={0.7}>
-      <Image
-        source={{ uri: item['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
-        style={styles.resultImage}
-        contentFit="cover"
-      />
-      <View style={styles.resultContent}>
-        {item.Category && (
-          <Text style={styles.resultCategory}>{item.Category.toUpperCase()}</Text>
-        )}
-        <Text style={styles.resultTitle} numberOfLines={2}>
-          {item.Title}
-        </Text>
-        <Text style={styles.resultSummary} numberOfLines={2}>
-          {item.Summary || item.Content}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
+        <Image
+          source={{ uri: item['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
+          style={styles.cardImage}
+          contentFit="cover"
+        />
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" />
       <Stack.Screen options={{ headerShown: false }} />
 
@@ -164,101 +181,78 @@ export default function SearchScreen() {
         <Text style={styles.headerTitle}>Search</Text>
       </View>
 
-      {/* Search Input */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchInputWrapper}>
-          <Ionicons name="search" size={20} color={DarkTheme.text.tertiary} style={styles.searchIcon} />
+      {/* Search Bar */}
+      <View style={styles.searchBarContainer}>
+        <View style={styles.searchBar}>
+          <TouchableOpacity onPress={() => performSearch(searchQuery)}>
+             <Ionicons name="search" size={20} color="#666" style={{ marginRight: 8 }} />
+          </TouchableOpacity>
           <TextInput
-            style={styles.searchInput}
-            placeholder="Search articles..."
-            placeholderTextColor={DarkTheme.text.muted}
+            style={styles.input}
+            placeholder="Search global insights..."
+            placeholderTextColor="#666"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            autoCapitalize="none"
-            autoCorrect={false}
             returnKeyType="search"
+            onSubmitEditing={() => performSearch(searchQuery)}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearButton}>
-              <Ionicons name="close-circle" size={20} color={DarkTheme.text.tertiary} />
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={18} color="#666" />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      {/* Category Filters */}
+      {/* Filters */}
       <View style={styles.filtersContainer}>
         <FlatList
           horizontal
           data={categories}
-          keyExtractor={(item) => item}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersList}
+          contentContainerStyle={{ paddingHorizontal: 20 }}
+          keyExtractor={(item) => item}
           renderItem={({ item }) => (
             <TouchableOpacity
-              style={[styles.filterChip, selectedCategory === item && styles.filterChipActive]}
+              style={[
+                styles.pill,
+                selectedCategory === item && styles.pillActive
+              ]}
               onPress={() => setSelectedCategory(selectedCategory === item ? null : item)}
-              activeOpacity={0.7}
             >
-              <Text style={[styles.filterText, selectedCategory === item && styles.filterTextActive]}>
-                {item}
-              </Text>
+              <Text style={[
+                styles.pillText,
+                selectedCategory === item && styles.pillTextActive
+              ]}>{item}</Text>
             </TouchableOpacity>
           )}
         />
       </View>
 
+      {/* Results Header */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>
+          {searchQuery ? 'SEARCH RESULTS' : 'TRENDING NOW'}
+        </Text>
+      </View>
+
       {/* Content */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={DarkTheme.brand.primary} />
-        </View>
-      ) : searchQuery.trim() === '' ? (
-        <View style={styles.emptyContainer}>
-          {/* Recent Searches */}
-          {recentSearches.length > 0 && (
-            <View style={styles.recentSection}>
-              <View style={styles.recentHeader}>
-                <Text style={styles.recentTitle}>Recent Searches</Text>
-                <TouchableOpacity onPress={clearRecentSearches}>
-                  <Text style={styles.clearText}>Clear</Text>
-                </TouchableOpacity>
-              </View>
-              {recentSearches.map((query, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.recentItem}
-                  onPress={() => handleRecentSearchPress(query)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="time-outline" size={20} color={DarkTheme.text.tertiary} />
-                  <Text style={styles.recentText}>{query}</Text>
-                  <Ionicons name="arrow-forward" size={16} color={DarkTheme.text.muted} />
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {/* Empty State */}
-          <View style={styles.emptyState}>
-            <Ionicons name="search-outline" size={64} color={DarkTheme.text.muted} />
-            <Text style={styles.emptyText}>Search for articles</Text>
-            <Text style={styles.emptySubtext}>Find news on any topic</Text>
-          </View>
-        </View>
-      ) : results.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="document-text-outline" size={64} color={DarkTheme.text.muted} />
-          <Text style={styles.emptyText}>No results found</Text>
-          <Text style={styles.emptySubtext}>Try a different search term</Text>
+        <View style={styles.center}>
+          <ActivityIndicator color={DarkTheme.brand.primary} />
         </View>
       ) : (
         <FlatList
           data={results}
-          renderItem={renderArticle}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.resultsList}
+          renderItem={renderArticle}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.center}>
+              <Text style={styles.emptyText}>No articles found.</Text>
+            </View>
+          }
         />
       )}
     </View>
@@ -268,162 +262,140 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: DarkTheme.background,
+    backgroundColor: '#000', // Deep black
   },
   header: {
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
-    paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.md,
+    paddingHorizontal: 20,
+    marginTop: 10,
+    marginBottom: 20,
   },
   headerTitle: {
-    ...Typography.presets.h1,
-    color: DarkTheme.text.primary,
+    fontSize: 42,
+    color: '#fff',
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    letterSpacing: -0.5,
   },
-  searchContainer: {
-    paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.md,
+  searchBarContainer: {
+    paddingHorizontal: 20,
+    marginBottom: 20,
   },
-  searchInputWrapper: {
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: DarkTheme.surface,
-    borderRadius: Layout.radius.lg,
-    paddingHorizontal: Spacing.md,
-    height: 50,
+    backgroundColor: '#1C1C1E',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 52,
     borderWidth: 1,
-    borderColor: DarkTheme.border,
+    borderColor: '#333',
   },
-  searchIcon: {
-    marginRight: Spacing.sm,
-  },
-  searchInput: {
+  input: {
     flex: 1,
-    ...Typography.presets.body,
-    color: DarkTheme.text.primary,
-    paddingVertical: 0,
-  },
-  clearButton: {
-    padding: Spacing.xs,
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
   },
   filtersContainer: {
-    marginBottom: Spacing.md,
+    marginBottom: 30,
   },
-  filtersList: {
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    backgroundColor: DarkTheme.surface,
-    borderRadius: Layout.radius.full,
-    marginRight: Spacing.sm,
+  pill: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 24,
+    backgroundColor: '#1C1C1E',
+    marginRight: 10,
     borderWidth: 1,
-    borderColor: DarkTheme.border,
+    borderColor: '#333',
   },
-  filterChipActive: {
-    backgroundColor: DarkTheme.brand.primary,
-    borderColor: DarkTheme.brand.primary,
+  pillActive: {
+    backgroundColor: '#FACC15', // Yellow/Gold accent
+    borderColor: '#FACC15',
   },
-  filterText: {
-    ...Typography.presets.bodySmall,
-    color: DarkTheme.text.secondary,
+  pillText: {
+    color: '#A1A1AA',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  pillTextActive: {
+    color: '#000',
     fontWeight: '600',
   },
-  filterTextActive: {
-    color: 'white',
+  sectionHeader: {
+    paddingHorizontal: 20,
+    marginBottom: 16,
   },
-  loadingContainer: {
+  sectionTitle: {
+    color: '#52525B', // Dark gray text
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+  },
+  center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.xl,
-  },
-  emptyState: {
-    alignItems: 'center',
+    marginTop: 50,
   },
   emptyText: {
-    ...Typography.presets.h3,
-    color: DarkTheme.text.primary,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.xs,
+    color: '#666',
+    fontSize: 16,
   },
-  emptySubtext: {
-    ...Typography.presets.body,
-    color: DarkTheme.text.muted,
-    textAlign: 'center',
-  },
-  recentSection: {
-    width: '100%',
-    marginBottom: Spacing.xxl,
-  },
-  recentHeader: {
+  
+  // Card Styles
+  card: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    marginBottom: 24,
+    backgroundColor: 'transparent', // Minimal look
+    gap: 16,
+    alignItems: 'flex-start',
+  },
+  cardContent: {
+    flex: 1,
+  },
+  cardCategory: {
+    color: '#FACC15',
+    fontSize: 10,
+    fontWeight: '700',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  cardTitle: {
+    color: '#fff',
+    fontSize: 17, // Refined size
+    fontWeight: '600',
+    lineHeight: 24,
+    marginBottom: 10,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+  },
+  cardMeta: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.md,
   },
-  recentTitle: {
-    ...Typography.presets.h3,
-    color: DarkTheme.text.primary,
-  },
-  clearText: {
-    ...Typography.presets.bodySmall,
-    color: DarkTheme.brand.primary,
+  cardSource: {
+    color: '#71717A',
+    fontSize: 11,
     fontWeight: '600',
   },
-  recentItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
+  dot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#3F3F46',
+    marginHorizontal: 8,
   },
-  recentText: {
-    ...Typography.presets.body,
-    color: DarkTheme.text.secondary,
-    flex: 1,
+  cardTime: {
+    color: '#71717A',
+    fontSize: 11,
+    fontWeight: '500',
   },
-  resultsList: {
-    paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.xl,
-  },
-  resultCard: {
-    flexDirection: 'row',
-    backgroundColor: DarkTheme.surface,
-    borderRadius: Layout.radius.lg,
-    marginBottom: Spacing.md,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: DarkTheme.border,
-  },
-  resultImage: {
+  cardImage: {
     width: 100,
-    height: 100,
-  },
-  resultContent: {
-    flex: 1,
-    padding: Spacing.md,
-  },
-  resultCategory: {
-    ...Typography.presets.label,
-    color: DarkTheme.brand.primary,
-    fontSize: 10,
-    marginBottom: Spacing.xs,
-  },
-  resultTitle: {
-    ...Typography.presets.h3,
-    fontSize: 16,
-    color: DarkTheme.text.primary,
-    marginBottom: Spacing.xs,
-  },
-  resultSummary: {
-    ...Typography.presets.bodySmall,
-    color: DarkTheme.text.tertiary,
-    lineHeight: 18,
+    height: 75,
+    borderRadius: 12,
+    backgroundColor: '#1C1C1E',
   },
 });
