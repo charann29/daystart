@@ -1,4 +1,5 @@
-import { Colors, Layout, Typography } from '@/constants/DesignSystem';
+import { Layout, Typography } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { useArticleInteractions } from '@/hooks/useArticleInteractions';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -47,6 +48,7 @@ interface ArticleReelCardProps {
 
 export function ArticleReelCard({ article }: ArticleReelCardProps) {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { liked, bookmarked, toggleLike, toggleBookmark } = useArticleInteractions(article.id);
   const [imageLoading, setImageLoading] = useState(true);
@@ -120,7 +122,7 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
   const shareAnimatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: shareScale.value }] }));
   
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       
       {/* Background Image */}
       <Image
@@ -133,18 +135,24 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
       />
 
       {imageLoading && (
-        <View style={styles.loadingSkeleton}>
-          <ActivityIndicator size="large" color={Colors.brand.primary} />
+        <View style={[styles.loadingSkeleton, { backgroundColor: theme.surface }]}>
+          <ActivityIndicator size="large" color={theme.brand.primary} />
         </View>
       )}
       
-      {/* Gradient Overlay */}
+      {/* Gradient Overlay - Dynamic for Light/Dark Mode */}
       <LinearGradient
-        colors={[
+        colors={isDark ? [
           'rgba(0,0,0,0.95)', 
           'rgba(0,0,0,0.85)', 
           'rgba(0,0,0,0.4)', 
           'rgba(0,0,0,0.1)'
+        ] : [
+          'rgba(255,255,255,0.98)', 
+          'rgba(255,255,255,0.95)', 
+          'rgba(255,255,255,0.6)', 
+          'rgba(255,255,255,0.3)',
+          'rgba(255,255,255,0.6)' // Top opacity for header
         ]}
         start={{ x: 0, y: 1 }}
         end={{ x: 0, y: 0 }}
@@ -153,8 +161,8 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
 
       {/* Top Left Category */}
       <View style={[styles.headerContainer, { top: (Platform.OS === 'ios' ? 56 : 40) + insets.top }]}>
-        <View style={styles.categoryWrapper}>
-            <Text style={styles.categoryText}>{article.Category?.toUpperCase() || 'SPORTS'}</Text>
+        <View style={[styles.categoryWrapper, { borderBottomColor: isDark ? 'rgba(255,255,255,0.4)' : theme.border }]}>
+            <Text style={[styles.categoryText, { color: theme.text.primary }]}>{article.Category?.toUpperCase() || 'SPORTS'}</Text>
         </View>
       </View>
       
@@ -162,24 +170,31 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
       <View style={[styles.contentContainer, { paddingBottom: Platform.OS === 'ios' ? 40 : 20 }]}>
         <View style={{ width: '100%', paddingRight: 60 }}> 
             
-            <Text style={styles.title}>
+            <Text style={[styles.title, { color: theme.text.primary, shadowOpacity: isDark ? 0.5 : 0 }]}>
                 {article.Title}
             </Text>
             
             {/* Removed numberOfLines limit to show full summary */}
-            <Text style={styles.summaryText}>
+            <Text style={[styles.summaryText, { color: theme.text.secondary }]}>
                 {article.Summary || article.Content}
             </Text>
 
-            <TouchableOpacity onPress={handleOpenArticle} style={styles.viewFullArticleBtn} activeOpacity={0.8}>
-                <View style={styles.glassPanel} />
-                <Text style={styles.viewFullArticleText}>View Full Article</Text>
-                <MaterialIcons name="chevron-right" size={20} color="white" />
+            <TouchableOpacity 
+              onPress={handleOpenArticle} 
+              style={styles.viewFullArticleBtn} 
+              activeOpacity={0.8}
+            >
+                <View style={[styles.glassPanel, { 
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.05)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0,0,0,0.1)' 
+                }]} />
+                <Text style={[styles.viewFullArticleText, { color: theme.text.primary }]}>View Full Article</Text>
+                <MaterialIcons name="chevron-right" size={20} color={theme.text.primary} />
             </TouchableOpacity>
 
             <View style={styles.metaRow}>
-                <View style={styles.blueDot} />
-                <Text style={styles.updatedText}> {readTime}</Text>
+                <View style={[styles.blueDot, { backgroundColor: theme.brand.primary }]} />
+                <Text style={[styles.updatedText, { color: theme.text.tertiary }]}> {readTime}</Text>
             </View>
 
         </View>
@@ -189,27 +204,36 @@ export function ArticleReelCard({ article }: ArticleReelCardProps) {
       <View style={[styles.rightInteractionBar, { paddingBottom: Platform.OS === 'ios' ? 20 : 10 }]}> 
         <View style={styles.interactionGroup}>
           <TouchableOpacity onPress={handleLike} style={styles.circleButton} activeOpacity={0.8}>
-             <View style={styles.glassAction} />
+             <View style={[styles.glassAction, { 
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255,255,255,0.6)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.1)'
+             }]} />
             <Animated.View style={likeAnimatedStyle}>
-               <MaterialIcons name="favorite" size={20} color={liked ? "#FF3B30" : "white"} />
+               <MaterialIcons name="favorite" size={24} color={liked ? "#FF3B30" : theme.text.primary} />
             </Animated.View>
           </TouchableOpacity>
         </View>
 
         <View style={styles.interactionGroup}>
           <TouchableOpacity onPress={handleBookmark} style={styles.circleButton} activeOpacity={0.8}>
-            <View style={styles.glassAction} />
+            <View style={[styles.glassAction, { 
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255,255,255,0.6)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.1)'
+             }]} />
             <Animated.View style={bookmarkAnimatedStyle}>
-               <MaterialIcons name="bookmark" size={20} color={bookmarked ? "#FFD700" : "white"} style={bookmarked ? {} : { opacity: 0.9 }}/>
+               <MaterialIcons name="bookmark" size={24} color={bookmarked ? "#FFD700" : theme.text.primary} style={bookmarked ? {} : { opacity: 0.9 }}/>
             </Animated.View>
           </TouchableOpacity>
         </View>
 
         <View style={styles.interactionGroup}>
           <TouchableOpacity onPress={handleShare} style={styles.circleButton} activeOpacity={0.8}>
-             <View style={styles.glassAction} />
+             <View style={[styles.glassAction, { 
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(255,255,255,0.6)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0,0,0,0.1)'
+             }]} />
             <Animated.View style={shareAnimatedStyle}>
-               <MaterialIcons name="share" size={20} color="white" />
+               <MaterialIcons name="share" size={24} color={theme.text.primary} />
             </Animated.View>
           </TouchableOpacity>
         </View>
@@ -222,7 +246,6 @@ const styles = StyleSheet.create({
   container: {
     width: REEL_WIDTH,
     height: REEL_HEIGHT,
-    backgroundColor: Colors.background,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -234,23 +257,18 @@ const styles = StyleSheet.create({
   },
   loadingSkeleton: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
   glassAction: {
      ...StyleSheet.absoluteFillObject,
-     backgroundColor: 'rgba(0, 0, 0, 0.4)',
      borderRadius: 30, // fully rounded
      borderWidth: 1,
-     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
    glassPanel: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 30,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   
   // Header / Category
@@ -261,12 +279,10 @@ const styles = StyleSheet.create({
   },
   categoryWrapper: {
       borderBottomWidth: 0.5,
-      borderBottomColor: 'rgba(255,255,255,0.4)',
       paddingBottom: 2,
   },
   categoryText: {
     ...Typography.presets.label,
-    color: 'white',
     letterSpacing: 2, 
     fontSize: 10,
   },
@@ -284,12 +300,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   circleButton: {
-    width: 40, // w-12
-    height: 40, // h-12
-    borderRadius: 20,
+    width: 44, // Slightly larger touch target
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
-    // glass background is handled by glassAction absolute fill
   },
   
   // Content Area
@@ -305,12 +320,10 @@ const styles = StyleSheet.create({
     fontSize: 22, // Slightly larger for impact
     fontFamily: Typography.fonts.primary,
     fontWeight: '700',
-    color: 'white',
     lineHeight: 30,
     marginBottom: 12, // mb-6
     shadowColor: 'black',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
     shadowRadius: 4,
     textAlign: 'left',
     letterSpacing: -0.5, // Tighter for headlines
@@ -318,15 +331,10 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     ...Typography.presets.body,
-    color: 'rgba(255,255,255,0.95)',
-    fontSize: 12, 
+    fontSize: 13, // Slightly larger for readability
     lineHeight: 20,
     marginBottom: 24,
     textAlign: 'left',
-    shadowColor: 'black',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.5,
-    shadowRadius: 2,
   },
   viewFullArticleBtn: {
       flexDirection: 'row',
@@ -339,7 +347,6 @@ const styles = StyleSheet.create({
       gap: 6, // space-x-3
   },
   viewFullArticleText: {
-      color: 'white',
       fontSize: 12, // text-sm
       fontWeight: '600', // font-medium
       letterSpacing: 0.5, // tracking-wide
@@ -354,11 +361,9 @@ const styles = StyleSheet.create({
     width: 4, // w-1
     height: 4, // h-1
     borderRadius: 2,
-    backgroundColor: Colors.brand.primary, // Premium Gold
   },
   updatedText: {
     ...Typography.presets.caption,
-    color: 'rgba(255,255,255,0.7)',
     fontSize: 10,
     letterSpacing: 1.6,
     textTransform: 'uppercase',

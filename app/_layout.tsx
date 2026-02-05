@@ -1,13 +1,14 @@
 import { DarkTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Slot, usePathname, useRouter, useSegments } from 'expo-router';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 
+import { BrandingView } from '@/components/BrandingView';
 import WebLandingPage from '@/components/WebLandingPage';
 import { PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic, PlayfairDisplay_700Bold, PlayfairDisplay_700Bold_Italic, useFonts } from '@expo-google-fonts/playfair-display';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,8 +17,6 @@ import { useEffect } from 'react';
 SplashScreen.preventAutoHideAsync();
 
 import * as SystemUI from 'expo-system-ui';
-
-// ... imports
 
 // Custom Deep Black Theme
 const BlackTheme = {
@@ -34,7 +33,9 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { session, isLoading: authLoading, hasCompletedOnboarding } = useAuth();
   const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
+  const { theme, isDark } = useTheme();
 
   const [fontsLoaded] = useFonts({
     PlayfairDisplay_400Regular,
@@ -44,35 +45,64 @@ function RootLayoutNav() {
   });
 
   useEffect(() => {
-    // Set root view background to black to prevent white flash
-    SystemUI.setBackgroundColorAsync('#000000');
-  }, []);
+    // Set root view background to prevent white flash
+    SystemUI.setBackgroundColorAsync(theme.background);
+  }, [theme.background]);
 
   useEffect(() => {
-    if (fontsLoaded && !authLoading) {
+    if (fontsLoaded) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, authLoading]);
+  }, [fontsLoaded]);
 
-  // Navigation protection logic
+  // Navigation protection and proactive redirection logic
   useEffect(() => {
     // Don't attempt navigation until everything is ready
     if (!fontsLoaded || authLoading) return;
     
-    // Only protect protected routes, don't force redirect from public pages
     const inTabs = segments[0] === '(tabs)';
     const inOnboarding = segments[0] === 'onboarding';
+    const isIndex = pathname === '/';
+    const isLogin = pathname === '/login';
     
-    // If user is trying to access protected routes without session, redirect to index
-    if (!session && (inTabs || inOnboarding)) {
-      // Use setTimeout to ensure navigator is mounted
-      setTimeout(() => {
-        router.replace('/');
-      }, 0);
+    // Proactive Redirection & Protection Logic
+    if (!session) {
+      // 1. Logged Out: Protect private routes
+      if (inTabs || inOnboarding) {
+        setTimeout(() => router.replace('/'), 0);
+      }
+    } else {
+      // 2. Logged In: Handle onboarding and landing pages
+      if (!hasCompletedOnboarding) {
+        // If logged in but onboarding incomplete, only allowed in 'onboarding'
+        if (inTabs || isIndex || isLogin) {
+          setTimeout(() => router.replace('/onboarding'), 0);
+        }
+      } else {
+        // If logged in and onboarding complete, only allowed in 'tabs' or deep links
+        if (isIndex || isLogin || inOnboarding) {
+          setTimeout(() => router.replace('/home'), 0);
+        }
+      }
     }
-  }, [session, segments, fontsLoaded, authLoading]);
+  }, [session, segments, pathname, fontsLoaded, authLoading, hasCompletedOnboarding]);
 
-  // Don't show content until ready, but always render Stack to prevent navigation errors
+  // Create dynamic Navigation Theme
+  const navTheme = {
+    ...DarkTheme,
+    dark: isDark,
+    colors: {
+      ...DarkTheme.colors,
+      primary: theme.brand.primary,
+      background: theme.background,
+      card: theme.surface,
+      text: theme.text.primary,
+      border: theme.border,
+      notification: theme.brand.secondary,
+    },
+  };
+
+  // Don't show content until ready
   const isReady = fontsLoaded && !authLoading;
 
   // Show landing page on web, full app on mobile
@@ -81,8 +111,9 @@ function RootLayoutNav() {
   }
 
   return (
-    <NavigationThemeProvider value={BlackTheme}>
+    <NavigationThemeProvider value={navTheme}>
       <Slot />
+      {authLoading && <BrandingView />}
     </NavigationThemeProvider>
   );
 }
@@ -96,4 +127,3 @@ export default function RootLayout() {
     </AuthProvider>
   );
 }
-

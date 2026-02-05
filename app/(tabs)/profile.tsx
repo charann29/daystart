@@ -1,4 +1,4 @@
-import { Colors, Typography } from '@/constants/DesignSystem';
+import { Typography } from '@/constants/DesignSystem';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,7 +21,7 @@ const { width } = Dimensions.get('window');
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { themeMode, setThemeMode } = useTheme();
+  const { theme, themeMode, setThemeMode, isDark } = useTheme();
   const [userEmail, setUserEmail] = useState('');
   const [userName, setUserName] = useState('');
   const [stats, setStats] = useState({
@@ -112,7 +112,7 @@ export default function ProfileScreen() {
     onPress, 
     showChevron = true,
     rightElement,
-    accentColor = Colors.brand.primary
+    accentColor
   }: {
     icon: string;
     title: string;
@@ -121,31 +121,35 @@ export default function ProfileScreen() {
     showChevron?: boolean;
     rightElement?: React.ReactNode;
     accentColor?: string;
-  }) => (
-    <TouchableOpacity 
-      style={styles.menuItem} 
-      onPress={onPress}
-      activeOpacity={0.7}
-      disabled={!onPress}
-    >
-      <View style={styles.menuItemLeft}>
-        <View style={[styles.iconContainer, { backgroundColor: accentColor + '15' }]}>
-          <Ionicons name={icon as any} size={20} color={accentColor} />
+  }) => {
+    const iconColor = accentColor || theme.brand.primary;
+    
+    return (
+      <TouchableOpacity 
+        style={[styles.menuItem, { borderBottomColor: theme.border }]} 
+        onPress={onPress}
+        activeOpacity={0.7}
+        disabled={!onPress}
+      >
+        <View style={styles.menuItemLeft}>
+          <View style={[styles.iconContainer, { backgroundColor: iconColor + '15' }]}>
+            <Ionicons name={icon as any} size={20} color={iconColor} />
+          </View>
+          <View style={styles.menuItemContent}>
+            <Text style={[styles.menuItemTitle, { color: theme.text.primary }]}>{title}</Text>
+            {subtitle && <Text style={[styles.menuItemSubtitle, { color: theme.text.tertiary }]}>{subtitle}</Text>}
+          </View>
         </View>
-        <View style={styles.menuItemContent}>
-          <Text style={styles.menuItemTitle}>{title}</Text>
-          {subtitle && <Text style={styles.menuItemSubtitle}>{subtitle}</Text>}
-        </View>
-      </View>
-      {rightElement || (showChevron && (
-        <Ionicons name="chevron-forward" size={16} color={Colors.text.muted} />
-      ))}
-    </TouchableOpacity>
-  );
+        {rightElement || (showChevron && (
+          <Ionicons name="chevron-forward" size={16} color={theme.text.muted} />
+        ))}
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
       <ScrollView 
@@ -155,29 +159,29 @@ export default function ProfileScreen() {
         {/* Profile Header */}
         <View style={styles.header}>
             <View style={styles.avatarWrapper}>
-                <View style={styles.avatar}>
-                    <Text style={styles.avatarInitial}>
+                <View style={[styles.avatar, { borderColor: theme.brand.primary, shadowColor: theme.brand.primary }]}>
+                    <Text style={[styles.avatarInitial, { color: theme.brand.primary }]}>
                         {userName.charAt(0).toUpperCase() || 'P'}
                     </Text>
                 </View>
             </View>
-            <Text style={styles.userName}>{userName}</Text>
-            <Text style={styles.userEmail}>{userEmail}</Text>
+            <Text style={[styles.userName, { color: theme.brand.primary }]}>{userName}</Text>
+            <Text style={[styles.userEmail, { color: theme.text.secondary }]}>{userEmail}</Text>
         </View>
 
         {/* Stats Row */}
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{stats.articlesRead}</Text>
-            <Text style={styles.statLabel}>ARTICLES</Text>
+          <View style={[styles.statBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            <Text style={[styles.statNumber, { color: theme.brand.primary }]}>{stats.articlesRead}</Text>
+            <Text style={[styles.statLabel, { color: theme.text.tertiary }]}>ARTICLES</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{stats.bookmarks}</Text>
-            <Text style={styles.statLabel}>BOOKMARKS</Text>
+          <View style={[styles.statBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            <Text style={[styles.statNumber, { color: theme.brand.primary }]}>{stats.bookmarks}</Text>
+            <Text style={[styles.statLabel, { color: theme.text.tertiary }]}>BOOKMARKS</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{stats.likes}</Text>
-            <Text style={styles.statLabel}>LIKES</Text>
+          <View style={[styles.statBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
+            <Text style={[styles.statNumber, { color: theme.brand.primary }]}>{stats.likes}</Text>
+            <Text style={[styles.statLabel, { color: theme.text.tertiary }]}>LIKES</Text>
           </View>
         </View>
 
@@ -185,8 +189,8 @@ export default function ProfileScreen() {
         <View style={styles.sectionsContainer}>
             {/* Personalization Section */}
             <View style={styles.section}>
-                <Text style={styles.sectionHeader}>PERSONALIZATION</Text>
-                <View style={styles.card}>
+                <Text style={[styles.sectionHeader, { color: theme.text.muted }]}>PERSONALIZATION</Text>
+                <View style={[styles.card, { backgroundColor: theme.surface }]}>
                     <MenuItem
                     icon="heart"
                     title="Edit Interests"
@@ -204,26 +208,26 @@ export default function ProfileScreen() {
 
             {/* Appearance Section */}
             <View style={styles.section}>
-                <Text style={styles.sectionHeader}>APPEARANCE</Text>
-                <View style={styles.card}>
+                <Text style={[styles.sectionHeader, { color: theme.text.muted }]}>APPEARANCE</Text>
+                <View style={[styles.card, { backgroundColor: theme.surface }]}>
                     <MenuItem
                         icon="moon"
                         title="Theme"
-                        subtitle="Dark Mode"
+                        subtitle={themeMode === 'light' ? 'Light Mode' : 'Dark Mode'}
                         showChevron={false}
                         rightElement={
-                            <View style={styles.themeToggle}>
+                            <View style={[styles.themeToggle, { backgroundColor: theme.border }]}>
                                 <TouchableOpacity 
-                                    style={[styles.themePill, themeMode === 'light' && styles.themePillActive]}
+                                    style={[styles.themePill, themeMode === 'light' && { backgroundColor: theme.brand.primary }]}
                                     onPress={() => { triggerHaptic(); setThemeMode('light'); }}
                                 >
-                                    <Ionicons name="sunny-outline" size={14} color={themeMode === 'light' ? Colors.background : '#888'} />
+                                    <Ionicons name="sunny-outline" size={14} color={themeMode === 'light' ? theme.text.inverse : theme.text.tertiary} />
                                 </TouchableOpacity>
                                 <TouchableOpacity 
-                                    style={[styles.themePill, themeMode === 'dark' && styles.themePillActive]}
+                                    style={[styles.themePill, themeMode === 'dark' && { backgroundColor: theme.brand.primary }]}
                                     onPress={() => { triggerHaptic(); setThemeMode('dark'); }}
                                 >
-                                    <Ionicons name="moon" size={14} color={themeMode === 'dark' ? Colors.background : '#888'} />
+                                    <Ionicons name="moon" size={14} color={themeMode === 'dark' ? theme.text.inverse : theme.text.tertiary} />
                                 </TouchableOpacity>
                             </View>
                         }
@@ -233,8 +237,8 @@ export default function ProfileScreen() {
 
             {/* Account Section */}
             <View style={styles.section}>
-                <Text style={styles.sectionHeader}>ACCOUNT</Text>
-                <View style={styles.card}>
+                <Text style={[styles.sectionHeader, { color: theme.text.muted }]}>ACCOUNT</Text>
+                <View style={[styles.card, { backgroundColor: theme.surface }]}>
                     <MenuItem
                         icon="log-out"
                         title="Logout"
@@ -248,8 +252,7 @@ export default function ProfileScreen() {
 
         {/* App Footer */}
         <View style={styles.footer}>
-            <Text style={styles.footerVersion}>ELITE NEWS V2.4.0</Text>
-            <Text style={styles.footerCopyright}>Made with 💛 for news lovers</Text>
+            <Text style={[styles.footerVersion, { color: theme.text.muted }]}>dayStart.ai V1.0</Text>
         </View>
       </ScrollView>
     </View>
@@ -259,7 +262,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'black',
   },
   scrollContent: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -278,12 +280,9 @@ const styles = StyleSheet.create({
     height: 130,
     borderRadius: 65,
     borderWidth: 3,
-    borderColor: Colors.brand.primary,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'transparent',
-    // Shadow for more depth
-    shadowColor: Colors.brand.primary,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.3,
     shadowRadius: 15,
@@ -291,17 +290,14 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 50,
     fontFamily: Typography.fonts.primary,
-    color: Colors.brand.primary,
   },
   userName: {
     fontSize: 28,
     fontFamily: Typography.fonts.primary,
-    color: Colors.brand.primary,
     marginBottom: 4,
   },
   userEmail: {
     fontSize: 14,
-    color: Colors.text.secondary,
     letterSpacing: 0.5,
   },
   statsRow: {
@@ -313,22 +309,18 @@ const styles = StyleSheet.create({
   statBox: {
     width: (width - 60) / 3,
     height: 100,
-    backgroundColor: '#111',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#222',
     justifyContent: 'center',
     alignItems: 'center',
   },
   statNumber: {
     fontSize: 24,
     fontFamily: Typography.fonts.primary,
-    color: Colors.brand.primary,
     marginBottom: 6,
   },
   statLabel: {
     fontSize: 10,
-    color: Colors.text.tertiary,
     fontWeight: '700',
     letterSpacing: 1,
   },
@@ -341,13 +333,11 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.text.muted,
     letterSpacing: 1.5,
     marginBottom: 12,
     marginLeft: 4,
   },
   card: {
-    backgroundColor: Colors.surface,
     borderRadius: 20,
     overflow: 'hidden',
   },
@@ -357,7 +347,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
   },
   menuItemLeft: {
     flexDirection: 'row',
@@ -378,16 +367,13 @@ const styles = StyleSheet.create({
   menuItemTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: 'white',
     marginBottom: 2,
   },
   menuItemSubtitle: {
     fontSize: 12,
-    color: Colors.text.tertiary,
   },
   themeToggle: {
     flexDirection: 'row',
-    backgroundColor: '#222',
     borderRadius: 20,
     padding: 4,
     gap: 4,
@@ -399,9 +385,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  themePillActive: {
-    backgroundColor: Colors.brand.primary,
-  },
   footer: {
     alignItems: 'center',
     marginTop: 20,
@@ -410,12 +393,10 @@ const styles = StyleSheet.create({
   footerVersion: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.text.muted,
     letterSpacing: 2,
     marginBottom: 8,
   },
   footerCopyright: {
     fontSize: 13,
-    color: Colors.text.secondary,
   },
 });

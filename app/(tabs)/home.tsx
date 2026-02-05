@@ -5,7 +5,8 @@
 
 import { ArticleReelCard } from '@/components/ArticleReelCard';
 import { ReelCardSkeleton } from '@/components/Skeleton';
-import { Colors, DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 import { Stack } from 'expo-router';
@@ -47,6 +48,7 @@ interface Article {
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<Article>);
 
 export default function HomeFeed() {
+  const { theme, isDark } = useTheme();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -120,8 +122,8 @@ export default function HomeFeed() {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" />
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <Stack.Screen options={{ headerShown: false }} />
         {renderSkeleton()}
       </View>
@@ -130,12 +132,12 @@ export default function HomeFeed() {
 
   if (articles.length === 0) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" />
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <Stack.Screen options={{ headerShown: false }} />
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>No articles yet</Text>
-          <Text style={styles.emptySubtitle}>
+          <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>No articles yet</Text>
+          <Text style={[styles.emptySubtitle, { color: theme.text.tertiary }]}>
             Edit your interests to see personalized content
           </Text>
         </View>
@@ -144,7 +146,7 @@ export default function HomeFeed() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle="light-content" />
       <Stack.Screen options={{ headerShown: false }} />
       
@@ -163,8 +165,8 @@ export default function HomeFeed() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={DarkTheme.brand.primary}
-            colors={[DarkTheme.brand.primary]}
+            tintColor={theme.brand.primary}
+            colors={[theme.brand.primary]}
             progressViewOffset={50}
           />
         }
@@ -185,7 +187,6 @@ export default function HomeFeed() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   skeletonContainer: {
     width: REEL_WIDTH,
@@ -199,13 +200,11 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     ...Typography.presets.h2,
-    color: DarkTheme.text.primary,
     marginBottom: Spacing.sm,
     textAlign: 'center',
   },
   emptySubtitle: {
     ...Typography.presets.body,
-    color: DarkTheme.text.tertiary,
     textAlign: 'center',
   },
 });

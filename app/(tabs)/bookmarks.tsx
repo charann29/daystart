@@ -1,5 +1,6 @@
 import { ArticleReelCard } from '@/components/ArticleReelCard';
-import { Colors, DarkTheme, Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { Layout, Spacing, Typography } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -42,6 +43,7 @@ const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<Article>);
 
 export default function BookmarksScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const [bookmarkedArticles, setBookmarkedArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -113,57 +115,57 @@ export default function BookmarksScreen() {
   );
 
   const ReachedEndFooter = () => (
-    <View style={styles.footerContainer}>
+    <View style={[styles.footerContainer, { backgroundColor: theme.background }]}>
       <View style={styles.footerContent}>
-         <Ionicons name="checkmark-circle-outline" size={48} color={Colors.brand.primary} />
-         <Text style={styles.footerTitle}>End of Collection</Text>
-         <Text style={styles.footerSubtitle}>
+         <Ionicons name="checkmark-circle-outline" size={48} color={theme.brand.primary} />
+         <Text style={[styles.footerTitle, { color: theme.text.primary }]}>End of Collection</Text>
+         <Text style={[styles.footerSubtitle, { color: theme.text.tertiary }]}>
             You've seen all your bookmarked articles.
          </Text>
          <TouchableOpacity 
-            style={styles.exploreBtn} 
+            style={[styles.exploreBtn, { backgroundColor: theme.brand.primary }]} 
             onPress={() => router.push('/(tabs)/home')}
          >
-            <Text style={styles.exploreBtnText}>Discover More</Text>
+            <Text style={[styles.exploreBtnText, { color: theme.text.inverse }]}>Discover More</Text>
          </TouchableOpacity>
       </View>
     </View>
   );
 
   const EmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <View style={styles.emptyIconContainer}>
-        <Ionicons name="bookmark-outline" size={80} color={DarkTheme.text.muted} />
+    <View style={[styles.emptyContainer, { backgroundColor: theme.background }]}>
+      <View style={[styles.emptyIconContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Ionicons name="bookmark-outline" size={80} color={theme.text.muted} />
       </View>
-      <Text style={styles.emptyTitle}>No saved articles</Text>
-      <Text style={styles.emptySubtitle}>
+      <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>No saved articles</Text>
+      <Text style={[styles.emptySubtitle, { color: theme.text.tertiary }]}>
         You haven't bookmarked any articles yet.
       </Text>
       <TouchableOpacity 
-        style={styles.emptyButton}
+        style={[styles.emptyButton, { backgroundColor: theme.brand.primary }]}
         onPress={() => router.push('/(tabs)/home')}
         activeOpacity={0.7}
       >
-        <Text style={styles.emptyButtonText}>Explore Articles</Text>
-        <Ionicons name="arrow-forward" size={18} color="white" />
+        <Text style={[styles.emptyButtonText, { color: theme.text.inverse }]}>Explore Articles</Text>
+        <Ionicons name="arrow-forward" size={18} color={theme.text.inverse} />
       </TouchableOpacity>
     </View>
   );
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" />
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
         <View style={styles.loadingContainer}>
-           <ActivityIndicator size="large" color={DarkTheme.brand.primary} />
+           <ActivityIndicator size="large" color={theme.brand.primary} />
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       
       {/* Overlay Header at top */}
       <View style={styles.headerContainer}>
@@ -193,8 +195,8 @@ export default function BookmarksScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor={DarkTheme.brand.primary}
-              colors={[DarkTheme.brand.primary]}
+              tintColor={theme.brand.primary}
+              colors={[theme.brand.primary]}
               progressViewOffset={10}
             />
           }
@@ -216,7 +218,6 @@ export default function BookmarksScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'black',
   },
   headerContainer: {
     height: HEADER_HEIGHT,
@@ -243,7 +244,6 @@ const styles = StyleSheet.create({
   goldLine: {
     width: 40,
     height: 2,
-    backgroundColor: Colors.brand.primary,
     marginTop: 8,
   },
   loadingContainer: {
@@ -255,7 +255,6 @@ const styles = StyleSheet.create({
     height: REEL_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.background,
   },
   footerContent: {
     alignItems: 'center',
@@ -263,25 +262,21 @@ const styles = StyleSheet.create({
   },
   footerTitle: {
     ...Typography.presets.h3,
-    color: '#fff',
     marginTop: 20,
     fontFamily: Typography.fonts.primary,
   },
   footerSubtitle: {
     ...Typography.presets.body,
-    color: 'rgba(255,255,255,0.6)',
     textAlign: 'center',
     marginTop: 10,
     marginBottom: 30,
   },
   exploreBtn: {
-    backgroundColor: Colors.brand.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 25,
   },
   exploreBtnText: {
-    color: Colors.background,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -290,35 +285,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: Spacing.xxxl,
-    backgroundColor: Colors.background,
   },
   emptyIconContainer: {
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: DarkTheme.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing.xl,
     borderWidth: 1,
-    borderColor: DarkTheme.border,
   },
   emptyTitle: {
     ...Typography.presets.h2,
-    color: DarkTheme.text.primary,
     marginBottom: Spacing.sm,
     textAlign: 'center',
   },
   emptySubtitle: {
     ...Typography.presets.body,
-    color: DarkTheme.text.tertiary,
     textAlign: 'center',
     marginBottom: Spacing.xxl,
   },
   emptyButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: DarkTheme.brand.primary,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
     borderRadius: Layout.radius.full,
@@ -326,7 +315,6 @@ const styles = StyleSheet.create({
   },
   emptyButtonText: {
     ...Typography.presets.body,
-    color: 'white',
     fontWeight: '700',
   },
 });

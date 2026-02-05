@@ -4,6 +4,7 @@
  */
 
 import { Colors, Layout, Spacing } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
@@ -14,6 +15,7 @@ import {
     ActivityIndicator,
     KeyboardAvoidingView,
     Platform,
+    ScrollView,
     StatusBar,
     StyleSheet,
     Text,
@@ -28,6 +30,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function Login() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const [isLogin, setIsLogin] = useState(true); // Toggle logic
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,7 +93,7 @@ export default function Login() {
                     if (error) throw error;
                     // Give AuthContext time to update, then navigate
                     setTimeout(() => {
-                      router.replace('/');
+                      router.replace('/home');
                     }, 100);
                     console.log('Session set via implicit flow');
                     return; // Success
@@ -123,6 +126,9 @@ export default function Login() {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        // Navigation handled by onAuthStateChange in _layout, 
+        // but explicit redirect is faster for UX
+        router.replace('/home');
       } else {
         const { error } = await supabase.auth.signUp({ 
           email, 
@@ -145,28 +151,33 @@ export default function Login() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Premium gradient background instead of image */}
-      <View style={styles.gradientBg} />
+      {/* Premium background */}
+      <View style={[styles.gradientBg, { backgroundColor: theme.background }]} />
 
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
         style={styles.content}
       >
-        <View style={styles.responsiveContainer}>
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.responsiveContainer}>
 
           {/* Logo/Branding Section */}
           <Animated.View entering={FadeInUp.delay(100).duration(600)} style={styles.brandSection}>
-            <Text style={styles.logo}>dayStart.ai</Text>
-            <Text style={styles.tagline}>Your premium news experience</Text>
+            <Text style={[styles.logo, { color: theme.brand.primary }]}>dayStart.ai</Text>
+            <Text style={[styles.tagline, { color: theme.text.tertiary }]}>Your premium news experience</Text>
           </Animated.View>
 
           <Animated.View entering={FadeInUp.delay(200).duration(600)} style={styles.header}>
-            <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: theme.text.primary }]}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
+            <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
               {isLogin ? 'Sign in to continue reading.' : 'Join dayStart today.'}
             </Text>
           </Animated.View>
@@ -175,32 +186,36 @@ export default function Login() {
             
             {/* Social Buttons */}
             <View style={styles.socialRow}>
-              <TouchableOpacity style={styles.socialBtn} onPress={performOAuth} disabled={loading}>
-                <Ionicons name="logo-google" size={24} color={Colors.text.primary} />
-                <Text style={styles.socialText}>Continue with Google</Text>
+              <TouchableOpacity 
+                style={[styles.socialBtn, { backgroundColor: theme.surface, borderColor: theme.border }]} 
+                onPress={performOAuth} 
+                disabled={loading}
+              >
+                <Ionicons name="logo-google" size={24} color={theme.text.primary} />
+                <Text style={[styles.socialText, { color: theme.text.primary }]}>Continue with Google</Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.divider}>
-              <View style={styles.line} />
-              <Text style={styles.dividerText}>OR EMAIL</Text>
-              <View style={styles.line} />
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
+              <Text style={[styles.dividerText, { color: theme.text.muted }]}>OR EMAIL</Text>
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
             </View>
 
             <View style={styles.inputs}>
               {!isLogin && (
                 <>
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text.primary }]}
                     placeholder="Full Name"
-                    placeholderTextColor={Colors.text.muted}
+                    placeholderTextColor={theme.text.tertiary}
                     value={fullName}
                     onChangeText={setFullName}
                   />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text.primary }]}
                     placeholder="Phone Number"
-                    placeholderTextColor={Colors.text.muted}
+                    placeholderTextColor={theme.text.tertiary}
                     value={phone}
                     onChangeText={setPhone}
                     keyboardType="phone-pad"
@@ -208,17 +223,17 @@ export default function Login() {
                 </>
               )}
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text.primary }]}
                 placeholder="Email Address"
-                placeholderTextColor={Colors.text.muted}
+                placeholderTextColor={theme.text.tertiary}
                 value={email}
                 onChangeText={setEmail}
                 autoCapitalize="none"
               />
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text.primary }]}
                 placeholder="Password"
-                placeholderTextColor={Colors.text.muted}
+                placeholderTextColor={theme.text.tertiary}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -227,14 +242,14 @@ export default function Login() {
 
             {isLogin && (
               <TouchableOpacity>
-                <Text style={styles.forgotText}>Forgot Password?</Text>
+                <Text style={[styles.forgotText, { color: theme.brand.primary }]}>Forgot Password?</Text>
               </TouchableOpacity>
             )}
 
             {errorMsg ? <Text style={styles.error}>{errorMsg}</Text> : null}
 
             <TouchableOpacity 
-              style={styles.actionBtn}
+              style={[styles.actionBtn, { backgroundColor: theme.brand.primary }]}
               onPress={handleAuth}
               disabled={loading}
               activeOpacity={0.8}
@@ -242,16 +257,16 @@ export default function Login() {
               {loading ? (
                 <ActivityIndicator color="white" />
               ) : (
-                <Text style={styles.actionBtnText}>{isLogin ? 'Sign In' : 'Sign Up'}</Text>
+                <Text style={[styles.actionBtnText, { color: theme.text.inverse }]}>{isLogin ? 'Sign In' : 'Sign Up'}</Text>
               )}
             </TouchableOpacity>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>
+              <Text style={[styles.footerText, { color: theme.text.secondary }]}>
                 {isLogin ? "Don't have an account?" : "Already have an account?"}
               </Text>
               <TouchableOpacity onPress={() => setIsLogin(!isLogin)}>
-                <Text style={styles.linkText}>
+                <Text style={[styles.linkText, { color: theme.brand.primary }]}>
                   {isLogin ? 'Sign Up' : 'Sign In'}
                 </Text>
               </TouchableOpacity>
@@ -259,7 +274,8 @@ export default function Login() {
 
           </Animated.View>
 
-        </View>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -268,19 +284,20 @@ export default function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   gradientBg: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: Colors.background,
     // Subtle gradient for depth
     opacity: 1,
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
+  },
+  scrollContent: {
+    flexGrow: 1,
     alignItems: 'center',
-    paddingVertical: Spacing.xl,
+    paddingTop: Spacing.xxxxxl,
+    paddingBottom: 100,
   },
   responsiveContainer: {
     width: '100%',
@@ -299,14 +316,12 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 32,
     fontWeight: '700',
-    color: Colors.brand.primary,
     fontStyle: 'italic',
     letterSpacing: -0.5,
     marginBottom: Spacing.xs,
   },
   tagline: {
     fontSize: 14,
-    color: Colors.text.tertiary,
     letterSpacing: 0.5,
   },
   header: {
@@ -316,12 +331,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: Colors.text.primary,
     marginBottom: Spacing.xs,
   },
   subtitle: {
     fontSize: 15,
-    color: Colors.text.secondary,
     textAlign: 'center',
   },
   form: {
@@ -332,17 +345,14 @@ const styles = StyleSheet.create({
   },
   socialBtn: {
     height: 56,
-    backgroundColor: Colors.surface,
     borderRadius: Layout.radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   socialText: {
-    color: Colors.text.primary,
     fontWeight: '600',
     fontSize: 16,
   },
@@ -354,11 +364,9 @@ const styles = StyleSheet.create({
   line: {
     flex: 1,
     height: 1,
-    backgroundColor: Colors.border,
   },
   dividerText: {
     fontSize: 12,
-    color: Colors.text.muted,
     fontWeight: '600',
     letterSpacing: 1,
   },
@@ -367,17 +375,13 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 54,
-    backgroundColor: Colors.surface,
     borderRadius: Layout.radius.md,
     paddingHorizontal: Spacing.lg,
-    color: Colors.text.primary,
     fontSize: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
   },
   forgotText: {
     alignSelf: 'flex-end',
-    color: Colors.brand.primary,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -389,14 +393,12 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     height: 54,
-    backgroundColor: Colors.brand.primary,
     borderRadius: Layout.radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: Spacing.sm,
   },
   actionBtnText: {
-    color: Colors.text.inverse,
     fontWeight: '700',
     fontSize: 16,
   },
@@ -407,11 +409,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
   },
   footerText: {
-    color: Colors.text.secondary,
     fontSize: 15,
   },
   linkText: {
-    color: Colors.brand.primary,
     fontWeight: '700',
     fontSize: 15,
   },

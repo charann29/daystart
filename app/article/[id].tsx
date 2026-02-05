@@ -1,3 +1,7 @@
+import { Typography } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
+import { useArticleInteractions } from '@/hooks/useArticleInteractions';
+import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
@@ -24,10 +28,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Typography } from '@/constants/DesignSystem';
-import { useArticleInteractions } from '@/hooks/useArticleInteractions';
-import { supabase } from '@/lib/supabase';
-
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface Article {
@@ -44,6 +44,7 @@ interface Article {
 export default function ArticleDetailScreen() {
   const params = useLocalSearchParams();
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [fontSize, setFontSize] = useState(16);
   const [imageLoading, setImageLoading] = useState(true);
@@ -246,12 +247,12 @@ export default function ArticleDetailScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen 
         options={{ 
           headerShown: false,
-          contentStyle: { backgroundColor: Colors.background }, // Ensure navigation container is black
+          contentStyle: { backgroundColor: theme.background },
         }} 
       />
 
@@ -261,7 +262,7 @@ export default function ArticleDetailScreen() {
         style={styles.scrollView}
       >
           {/* Scrollable Image Section */}
-          <View style={styles.imageContainer}>
+          <View style={[styles.imageContainer, { backgroundColor: theme.surface }]}>
               <Image
                 source={{ uri: article['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
                 style={styles.headerImage}
@@ -271,8 +272,8 @@ export default function ArticleDetailScreen() {
               />
               
               {imageLoading && (
-                <View style={styles.loadingSkeleton}>
-                  <ActivityIndicator size="large" color={Colors.brand.primary} />
+                <View style={[styles.loadingSkeleton, { backgroundColor: theme.surface }]}>
+                  <ActivityIndicator size="large" color={theme.brand.primary} />
                 </View>
               )}
 
@@ -293,50 +294,50 @@ export default function ArticleDetailScreen() {
           </View>
 
           {/* Content Section */}
-          <View style={styles.contentContainer}>
-              <View style={styles.contentHeader}>
-                  <Text style={styles.title}>{article.Title}</Text>
+          <View style={[styles.contentContainer, { backgroundColor: theme.background }]}>
+              <View style={[styles.contentHeader, { backgroundColor: theme.background }]}>
+                  <Text style={[styles.title, { color: theme.text.primary }]}>{article.Title}</Text>
                   
                   <View style={styles.metaRow}>
-                      <Text style={styles.timeText}>{readTime}</Text>
+                      <Text style={[styles.timeText, { color: theme.text.tertiary }]}>{readTime}</Text>
                   </View>
 
-                  <View style={styles.divider} />
+                  <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
                   <View style={styles.actionBar}>
                       <View style={styles.leftActions}>
                           <TouchableOpacity onPress={handleLike} activeOpacity={0.7} style={styles.actionButton}>
                               <Animated.View style={likeAnimatedStyle}>
-                                 <Ionicons name={liked ? "heart" : "heart-outline"} size={26} color={liked ? "#FF3B30" : "white"} />
+                                 <Ionicons name={liked ? "heart" : "heart-outline"} size={26} color={liked ? "#FF3B30" : theme.text.primary} />
                               </Animated.View>
                           </TouchableOpacity>
                           
                           <TouchableOpacity onPress={handleBookmark} activeOpacity={0.7} style={styles.actionButton}>
                               <Animated.View style={bookmarkAnimatedStyle}>
-                                 <Ionicons name={bookmarked ? "bookmark" : "bookmark-outline"} size={24} color={bookmarked ? "#FFD700" : "white"} />
+                                 <Ionicons name={bookmarked ? "bookmark" : "bookmark-outline"} size={24} color={bookmarked ? "#FFD700" : theme.text.primary} />
                               </Animated.View>
                           </TouchableOpacity>
                       </View>
 
                       <View style={styles.rightActions}>
                            <TouchableOpacity onPress={decreaseFontSize} style={styles.fontButton}>
-                              <Text style={[styles.fontButtonText, { fontSize: 14 }]}>A-</Text>
+                              <Text style={[styles.fontButtonText, { fontSize: 14, color: theme.text.secondary }]}>A-</Text>
                            </TouchableOpacity>
                            <TouchableOpacity onPress={increaseFontSize} style={styles.fontButton}>
-                              <Text style={[styles.fontButtonText, { fontSize: 18 }]}>A+</Text>
+                              <Text style={[styles.fontButtonText, { fontSize: 18, color: theme.text.secondary }]}>A+</Text>
                            </TouchableOpacity>
                       </View>
                   </View>
               </View>
 
-              <Text style={[styles.bodyText, { fontSize }]}>
+              <Text style={[styles.bodyText, { fontSize, color: theme.text.secondary }]}>
                   {article.Content || article.Summary || "No content available."}
               </Text>
 
               {/* Related Articles Section */}
               {relatedArticles.length > 0 && (
-                <View style={styles.relatedSection}>
-                  <Text style={styles.relatedHeader}>Related Articles</Text>
+                <View style={[styles.relatedSection, { borderTopColor: theme.border }]}>
+                  <Text style={[styles.relatedHeader, { color: theme.text.primary }]}>Related Articles</Text>
                   
                   {relatedArticles.map((item) => (
                     <TouchableOpacity 
@@ -347,12 +348,12 @@ export default function ArticleDetailScreen() {
                     >
                       <Image 
                         source={{ uri: item['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
-                        style={styles.relatedImage}
+                        style={[styles.relatedImage, { backgroundColor: theme.surface }]}
                         contentFit="cover"
                       />
                       <View style={styles.relatedContent}>
-                        <Text style={styles.relatedTitle} numberOfLines={2}>{item.Title}</Text>
-                        <Text style={styles.relatedMeta}>
+                        <Text style={[styles.relatedTitle, { color: theme.text.primary }]} numberOfLines={2}>{item.Title}</Text>
+                        <Text style={[styles.relatedMeta, { color: theme.brand.primary }]}>
                              {item.Category?.toUpperCase() || 'NEWS'}
                         </Text>
                       </View>
@@ -369,7 +370,6 @@ export default function ArticleDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   scrollView: {
     flex: 1,
@@ -380,7 +380,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 300, // Fixed height within scroll
     position: 'relative',
-    backgroundColor: Colors.surface,
   },
   headerImage: {
     width: '100%',
@@ -388,7 +387,6 @@ const styles = StyleSheet.create({
   },
   loadingSkeleton: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -419,17 +417,14 @@ const styles = StyleSheet.create({
   contentContainer: {
     paddingHorizontal: 24,
     paddingBottom: 40,
-    backgroundColor: Colors.background,
   },
   contentHeader: {
     paddingTop: 24,
     paddingBottom: 0,
-    backgroundColor: Colors.background,
   },
   
   // Typography
   title: {
-    color: 'white',
     fontSize: 32, // More impact
     fontWeight: '700',
     fontFamily: Typography.fonts.primary,
@@ -443,7 +438,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   timeText: {
-    color: Colors.text.tertiary,
     fontSize: 13,
     fontWeight: '500',
     textTransform: 'uppercase',
@@ -451,7 +445,6 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#333',
     width: '100%',
     marginBottom: 12,
   },
@@ -484,13 +477,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fontButtonText: {
-    color: Colors.text.muted,
     fontWeight: '600',
   },
 
   // Body Text
   bodyText: {
-    color: Colors.text.primary, // Slightly off-white for body
     lineHeight: 28,
     fontWeight: '400',
     fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
@@ -504,10 +495,8 @@ const styles = StyleSheet.create({
     marginTop: 40,
     paddingTop: 24,
     borderTopWidth: 1,
-    borderTopColor: '#333',
   },
   relatedHeader: {
-    color: 'white',
     fontSize: 24,
     fontWeight: '700',
     marginBottom: 20,
@@ -524,14 +513,12 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 8,
-    backgroundColor: Colors.surface,
   },
   relatedContent: {
     flex: 1,
     justifyContent: 'center',
   },
   relatedTitle: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '600',
     lineHeight: 22,
@@ -539,7 +526,6 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif', // Keep readable
   },
   relatedMeta: {
-    color: Colors.brand.primary, // Gold
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.2,

@@ -1,4 +1,5 @@
-import { DarkTheme, Layout, Spacing } from '@/constants/DesignSystem';
+import { Layout, Spacing } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
@@ -11,6 +12,7 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ width = '100%', height = 20, borderRadius = 8, style }: SkeletonProps) {
+  const { theme, isDark } = useTheme();
   const animatedValue = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
@@ -37,6 +39,7 @@ export function Skeleton({ width = '100%', height = 20, borderRadius = 8, style 
           width,
           height,
           borderRadius,
+          backgroundColor: theme.surface, // Dynamic background
         },
         style,
       ]}
@@ -50,9 +53,13 @@ export function Skeleton({ width = '100%', height = 20, borderRadius = 8, style 
         ]}
       >
         <LinearGradient
-          colors={[
+          colors={isDark ? [
             'transparent',
             'rgba(255, 255, 255, 0.05)',
+            'transparent',
+          ] : [
+            'transparent',
+            'rgba(0, 0, 0, 0.05)', // Darker shimmer for light mode
             'transparent',
           ]}
           start={{ x: 0, y: 0 }}
@@ -65,6 +72,7 @@ export function Skeleton({ width = '100%', height = 20, borderRadius = 8, style 
 }
 
 export function ReelCardSkeleton() {
+  const { theme } = useTheme();
   return (
     <View style={styles.reelCard}>
       <Skeleton width="100%" height={9999} borderRadius={0} />
@@ -80,8 +88,9 @@ export function ReelCardSkeleton() {
 }
 
 export function ArticleCardSkeleton() {
+  const { theme } = useTheme();
   return (
-    <View style={styles.articleCard}>
+    <View style={[styles.articleCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <Skeleton width="100%" height={200} borderRadius={Layout.radius.xl} />
       <View style={styles.articleContent}>
         <Skeleton width="25%" height={12} style={{ marginBottom: Spacing.sm }} />
@@ -95,8 +104,9 @@ export function ArticleCardSkeleton() {
 }
 
 export function SearchResultSkeleton() {
+  const { theme } = useTheme();
   return (
-    <View style={styles.searchResult}>
+    <View style={[styles.searchResult, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <Skeleton width={100} height={100} borderRadius={Layout.radius.lg} />
       <View style={styles.searchContent}>
         <Skeleton width="30%" height={10} style={{ marginBottom: Spacing.xs }} />
@@ -109,10 +119,11 @@ export function SearchResultSkeleton() {
 }
 
 export function ProfileStatsSkeleton() {
+  const { theme } = useTheme();
   return (
     <View style={styles.statsContainer}>
       {[1, 2, 3].map((i) => (
-        <View key={i} style={styles.statCard}>
+        <View key={i} style={[styles.statCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Skeleton width={60} height={32} style={{ marginBottom: Spacing.xs }} />
           <Skeleton width={80} height={12} />
         </View>
@@ -123,7 +134,6 @@ export function ProfileStatsSkeleton() {
 
 const styles = StyleSheet.create({
   skeleton: {
-    backgroundColor: DarkTheme.surface,
     overflow: 'hidden',
   },
   reelCard: {
@@ -139,24 +149,20 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   articleCard: {
-    backgroundColor: DarkTheme.surface,
     borderRadius: Layout.radius.xl,
     marginBottom: Spacing.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: DarkTheme.border,
   },
   articleContent: {
     padding: Spacing.lg,
   },
   searchResult: {
     flexDirection: 'row',
-    backgroundColor: DarkTheme.surface,
     borderRadius: Layout.radius.lg,
     marginBottom: Spacing.md,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: DarkTheme.border,
   },
   searchContent: {
     flex: 1,
@@ -168,11 +174,9 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: DarkTheme.surface,
     borderRadius: Layout.radius.lg,
     padding: Spacing.lg,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: DarkTheme.border,
   },
 });

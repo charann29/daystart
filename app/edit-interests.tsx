@@ -1,5 +1,6 @@
 import { Colors, Spacing, Type } from '@/constants/DesignSystem';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -20,6 +21,7 @@ import {
 export default function EditInterests() {
   const router = useRouter();
   const { user, refreshOnboardingStatus } = useAuth();
+  const { theme, isDark } = useTheme();
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -79,9 +81,9 @@ export default function EditInterests() {
       if (error) throw error;
 
       if (data) {
-        // Normalize the categories to match the format used in toggleInterest
+        // Normalize the categories from DB to match internal IDs for UI checks
         const interests = data.map(item => item.category.toLowerCase().replace(/ /g, '_'));
-        console.log('Fetched interests:', interests);
+        console.log('Fetched normalized interests:', interests);
         setSelected(interests);
       }
     } catch (e) {
@@ -111,10 +113,13 @@ export default function EditInterests() {
     setSaving(true);
 
     try {
-      const interestsData = selected.map(cat => ({
-        user_id: user.id,
-        category: cat
-      }));
+      const interestsData = selected.map(catId => {
+        const cat = categories.find(c => c.id === catId);
+        return {
+          user_id: user.id,
+          category: cat ? cat.label : catId
+        };
+      });
 
       await supabase.from('user_interests').delete().eq('user_id', user.id);
       const { error } = await supabase.from('user_interests').insert(interestsData);
@@ -133,23 +138,23 @@ export default function EditInterests() {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.brand.primary} />
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.brand.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color="white" />
+          <Ionicons name="chevron-back" size={24} color={theme.text.primary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Interests</Text>
+        <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Edit Interests</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -157,12 +162,12 @@ export default function EditInterests() {
         
         {/* Title Section */}
         <View style={styles.titleSection}>
-          <Text style={styles.mainTitle}>Personalize your feed</Text>
-          <Text style={styles.subtitle}>
-            Select at least <Text style={{ color: 'white', fontWeight: '700' }}>3 categories</Text> to customize your news experience.
+          <Text style={[styles.mainTitle, { color: theme.text.primary }]}>Personalize your feed</Text>
+          <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
+            Select at least <Text style={{ color: theme.text.primary, fontWeight: '700' }}>3 categories</Text> to customize your news experience.
           </Text>
-          <Text style={styles.currentCount}>
-            Currently selected: <Text style={{ color: Colors.brand.primary, fontWeight: '700' }}>{selected.length}</Text>
+          <Text style={[styles.currentCount, { color: theme.text.secondary }]}>
+            Currently selected: <Text style={{ color: theme.brand.primary, fontWeight: '700' }}>{selected.length}</Text>
           </Text>
         </View>
 
@@ -174,7 +179,11 @@ export default function EditInterests() {
               return (
                 <TouchableOpacity
                   key={item.id}
-                  style={[styles.card, active && styles.cardActive]}
+                  style={[
+                    styles.card,
+                    { backgroundColor: theme.surface },
+                    active && { borderColor: theme.brand.primary }
+                  ]}
                   onPress={() => toggleInterest(item.id)}
                   activeOpacity={0.9}
                 >
@@ -203,9 +212,13 @@ export default function EditInterests() {
       </ScrollView>
 
       {/* Footer Action */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.background, borderTopColor: theme.surface }]}>
         <TouchableOpacity
-          style={[styles.saveBtn, selected.length < 3 && styles.saveBtnDisabled]}
+          style={[
+            styles.saveBtn, 
+            { backgroundColor: theme.brand.primary },
+            selected.length < 3 && { backgroundColor: theme.border, opacity: 0.5 }
+          ]}
           onPress={handleSave}
           disabled={selected.length < 3 || saving}
         >
@@ -218,7 +231,7 @@ export default function EditInterests() {
             </>
           )}
         </TouchableOpacity>
-        <Text style={styles.countText}>{selected.length} of 3+ selected</Text>
+        <Text style={[styles.countText, { color: theme.text.tertiary }]}>{selected.length} of 3+ selected</Text>
       </View>
 
     </View>
@@ -228,13 +241,11 @@ export default function EditInterests() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.background,
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -251,7 +262,6 @@ const styles = StyleSheet.create({
     ...Type.body,
     fontWeight: '700',
     fontSize: 16,
-    color: 'white',
   },
   scrollContent: {
     paddingHorizontal: Spacing.xl,
@@ -263,18 +273,15 @@ const styles = StyleSheet.create({
   mainTitle: {
     fontSize: 28,
     fontWeight: '700',
-    color: 'white',
     marginBottom: Spacing.sm,
   },
   subtitle: {
     fontSize: 15,
-    color: Colors.text.secondary,
     lineHeight: 22,
     marginBottom: Spacing.md,
   },
   currentCount: {
     fontSize: 14,
-    color: Colors.text.secondary,
   },
   gridContainer: {
     flexDirection: 'row',
@@ -288,7 +295,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: Colors.surface,
     borderWidth: 2,
     borderColor: 'transparent',
     marginBottom: 12,
@@ -330,13 +336,10 @@ const styles = StyleSheet.create({
     right: 0,
     padding: Spacing.xl,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-    backgroundColor: Colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.surface,
   },
   saveBtn: {
     height: 56,
-    backgroundColor: Colors.brand.primary,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -354,7 +357,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   countText: {
-    color: Colors.text.tertiary,
     fontSize: 12,
     textAlign: 'center',
   },

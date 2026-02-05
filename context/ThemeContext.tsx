@@ -19,7 +19,8 @@ const THEME_STORAGE_KEY = '@app_theme_mode';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const deviceColorScheme = useDeviceColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [isThemeLoaded, setIsThemeLoaded] = useState(false);
   
   // Load saved theme preference
   useEffect(() => {
@@ -34,6 +35,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Error loading theme preference:', error);
+    } finally {
+      setIsThemeLoaded(true);
     }
   };
   
@@ -52,6 +55,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     : themeMode === 'dark';
   
   const theme = isDark ? DarkTheme : LightTheme;
+
+  // Prevent rendering (and thus flashing wrong theme) until we've read storage
+  if (!isThemeLoaded) {
+    return null; 
+  }
   
   return (
     <ThemeContext.Provider value={{ theme, themeMode, setThemeMode, isDark }}>

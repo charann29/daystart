@@ -4,8 +4,9 @@
  * Matches screenshot reference.
  */
 
-import { Colors, Spacing, Type } from '@/constants/DesignSystem';
+import { Spacing, Type } from '@/constants/DesignSystem';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -28,7 +29,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 export default function Onboarding() {
   const router = useRouter();
   const { user, refreshOnboardingStatus } = useAuth();
-  const [selected, setSelected] = useState<string[]>(['tech', 'finance']); // Pre-select to match screenshot
+  const { theme, isDark } = useTheme();
+  const [selected, setSelected] = useState<string[]>([]); // Start empty for clean initialization
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<{ id: string; label: string; image: string }[]>([]);
 
@@ -92,10 +94,13 @@ export default function Onboarding() {
     
     setLoading(true);
 
-    const interestsData = selected.map(cat => ({ 
+    const interestsData = selected.map(catId => {
+      const cat = categories.find(c => c.id === catId);
+      return { 
         user_id: user.id, 
-        category: cat 
-    }));
+        category: cat ? cat.label : catId 
+      };
+    });
 
     console.log('Saving interests for user:', user.id);
     const del = await supabase.from('user_interests').delete().eq('user_id', user.id);
@@ -118,32 +123,25 @@ export default function Onboarding() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.replace('/')} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Personalize Your Feed</Text>
-        <TouchableOpacity onPress={async () => {
-             const { data, error } = await supabase.from('user_interests').select('*').limit(1);
-             alert(`DB Test:\nData: ${JSON.stringify(data)}\nError: ${JSON.stringify(error)}`);
-        }}>
-           <Ionicons name="bug" size={24} color="red" />
-        </TouchableOpacity>
+        <View style={{ width: 24 }} />
+        <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Personalize Your Feed</Text>
+        <View style={{ width: 24 }} />
       </View>
 
       {/* Progress Bar */}
       <View style={styles.progressContainer}>
         <View style={styles.progressLabels}>
-          <Text style={styles.progressText}>ONBOARDING PROGRESS</Text>
-          <Text style={styles.stepText}>Step 0 of 1</Text>
+          <Text style={[styles.progressText, { color: theme.text.tertiary }]}>ONBOARDING PROGRESS</Text>
+          <Text style={[styles.stepText, { color: theme.brand.primary }]}>Step 0 of 1</Text>
         </View>
-        <View style={styles.track}>
-          <View style={[styles.bar, { width: '10%' }]} />
+        <View style={[styles.track, { backgroundColor: theme.surface }]}>
+          <View style={[styles.bar, { width: '10%', backgroundColor: theme.brand.primary }]} />
         </View>
       </View>
 
@@ -151,23 +149,27 @@ export default function Onboarding() {
         
         {/* Title Section */}
         <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.titleSection}>
-          <Text style={styles.mainTitle}>What interests you?</Text>
-          <Text style={styles.subtitle}>
-            Select a minimum of <Text style={{ color: 'white', fontWeight: '700' }}>3 categories</Text> to curate your premium experience.
+          <Text style={[styles.mainTitle, { color: theme.text.primary }]}>What interests you?</Text>
+          <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
+            Select a minimum of <Text style={{ color: theme.text.primary, fontWeight: '700' }}>3 categories</Text> to curate your premium experience.
           </Text>
         </Animated.View>
 
         {/* Dynamic Categories Grid */}
         {categories.length > 0 && (
           <Animated.View entering={FadeInDown.delay(300).duration(600)} style={styles.moreSection}>
-            <Text style={styles.sectionHeader}>ALL CATEGORIES</Text>
+            <Text style={[styles.sectionHeader, { color: theme.text.tertiary }]}>ALL CATEGORIES</Text>
             <View style={styles.gridContainer}>
               {categories.map((item) => {
                 const active = isSelected(item.id);
                 return (
                   <TouchableOpacity 
                     key={item.id}
-                    style={[styles.card, active && styles.cardActive]}
+                    style={[
+                        styles.card, 
+                        { backgroundColor: theme.surface },
+                        active && { borderColor: theme.brand.primary }
+                    ]}
                     onPress={() => toggleInterest(item.id)}
                     activeOpacity={0.9}
                   >
@@ -197,9 +199,13 @@ export default function Onboarding() {
       </ScrollView>
 
       {/* Footer Action */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: theme.background, borderTopColor: theme.border }]}>
         <TouchableOpacity
-          style={[styles.continueBtn, selected.length < 3 && styles.continueBtnDisabled]}
+          style={[
+            styles.continueBtn, 
+            { backgroundColor: theme.brand.primary },
+            selected.length < 3 && { backgroundColor: theme.border, opacity: 0.5 }
+          ]}
           onPress={handleFinish}
           disabled={selected.length < 3 || loading}
         >
@@ -212,7 +218,7 @@ export default function Onboarding() {
              </>
           )}
         </TouchableOpacity>
-        <Text style={styles.countText}>{selected.length} of 3 selected</Text>
+        <Text style={[styles.countText, { color: theme.text.tertiary }]}>{selected.length} of 3 selected</Text>
       </View>
 
     </View>
@@ -222,7 +228,6 @@ export default function Onboarding() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background, // Deep charcoal/black
   },
   header: {
     paddingTop: Platform.OS === 'ios' ? 60 : 40,
@@ -239,7 +244,6 @@ const styles = StyleSheet.create({
     ...Type.body,
     fontWeight: '700',
     fontSize: 16,
-    color: 'white',
   },
   progressContainer: {
     paddingHorizontal: Spacing.xl,
@@ -253,23 +257,19 @@ const styles = StyleSheet.create({
   progressText: {
     ...Type.label,
     fontSize: 10,
-    color: Colors.text.tertiary,
     letterSpacing: 1,
   },
   stepText: {
     ...Type.label,
     fontSize: 10,
-    color: Colors.brand.primary,
     fontWeight: '700',
   },
   track: {
     height: 4,
-    backgroundColor: Colors.surface,
     borderRadius: 2,
   },
   bar: {
     height: '100%',
-    backgroundColor: Colors.brand.primary,
     borderRadius: 2,
   },
   scrollContent: {
@@ -282,12 +282,10 @@ const styles = StyleSheet.create({
   mainTitle: {
     fontSize: 28,
     fontWeight: '700',
-    color: 'white',
     marginBottom: Spacing.sm,
   },
   subtitle: {
     fontSize: 15,
-    color: Colors.text.secondary,
     lineHeight: 22,
   },
   gridContainer: {
@@ -302,13 +300,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: Colors.surface,
     borderWidth: 2,
     borderColor: 'transparent',
     marginBottom: 12, // Gap replacement
-  },
-  cardActive: {
-    borderColor: Colors.brand.primary,
   },
   cardImage: {
     width: '100%',
@@ -343,7 +337,6 @@ const styles = StyleSheet.create({
   sectionHeader: {
     ...Type.label,
     fontSize: 11,
-    color: Colors.text.tertiary,
     marginBottom: Spacing.md,
     letterSpacing: 1,
   },
@@ -356,22 +349,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
-  },
-  chipActive: {
-    backgroundColor: Colors.brand.primary,
-    borderColor: Colors.brand.primary,
   },
   chipText: {
-    color: '#E2E8F0',
     fontSize: 14,
     fontWeight: '500',
-  },
-  chipTextActive: {
-    color: 'white',
-    fontWeight: '700',
   },
   footer: {
     position: 'absolute',
@@ -380,13 +362,10 @@ const styles = StyleSheet.create({
     right: 0,
     padding: Spacing.xl,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-    backgroundColor: Colors.background, // Match bg
     borderTopWidth: 1,
-    borderTopColor: Colors.surface,
   },
   continueBtn: {
     height: 56,
-    backgroundColor: Colors.brand.primary,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,17 +373,12 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: Spacing.sm,
   },
-  continueBtnDisabled: {
-    backgroundColor: Colors.borderLight,
-    opacity: 0.5,
-  },
   continueText: {
     color: 'white',
     fontSize: 16,
     fontWeight: '700',
   },
   countText: {
-    color: Colors.text.tertiary,
     fontSize: 12,
     textAlign: 'center',
   },

@@ -1,4 +1,5 @@
-import { Colors, Typography } from '@/constants/DesignSystem';
+import { Typography } from '@/constants/DesignSystem';
+import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -36,6 +37,7 @@ interface Article {
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<Article[]>([]);
@@ -100,10 +102,6 @@ export default function SearchScreen() {
 
       // If category selected, filter by it
       if (selectedCategory) {
-        // Simple mapping for display pills to DB categories if needed, strict match for now
-        // For "Artificial Intelligence", db might have "AI" or "Tech". 
-        // Assuming strict match for now based on previous files.
-        // Or using ilike for looser matching
         dbQuery = dbQuery.ilike('Category', `%${selectedCategory}%`);
       }
 
@@ -149,19 +147,19 @@ export default function SearchScreen() {
       >
         <View style={styles.cardContent}>
            {item.Category && (
-             <Text style={styles.cardCategory}>{item.Category.toUpperCase()}</Text>
+             <Text style={[styles.cardCategory, { color: theme.brand.primary }]}>{item.Category.toUpperCase()}</Text>
            )}
-           <Text style={styles.cardTitle} numberOfLines={3}>{item.Title}</Text>
+           <Text style={[styles.cardTitle, { color: theme.text.primary }]} numberOfLines={3}>{item.Title}</Text>
            
            <View style={styles.cardMeta}>
-             <View style={styles.dot} />
-             <Text style={styles.cardTime}>{minutes} MIN READ</Text>
+             <View style={[styles.dot, { backgroundColor: theme.text.tertiary }]} />
+             <Text style={[styles.cardTime, { color: theme.text.tertiary }]}>{minutes} MIN READ</Text>
            </View>
         </View>
 
         <Image
           source={{ uri: item['Image URL'] || 'https://images.unsplash.com/photo-1541560052-5e137f229371' }}
-          style={styles.cardImage}
+          style={[styles.cardImage, { backgroundColor: theme.surfaceElevated }]}
           contentFit="cover"
         />
       </TouchableOpacity>
@@ -169,25 +167,25 @@ export default function SearchScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Search</Text>
+        <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Search</Text>
       </View>
 
       {/* Search Bar */}
       <View style={styles.searchBarContainer}>
-        <View style={styles.searchBar}>
+        <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <TouchableOpacity onPress={() => performSearch(searchQuery)}>
-             <Ionicons name="search" size={20} color="#666" style={{ marginRight: 8 }} />
+             <Ionicons name="search" size={20} color={theme.text.tertiary} style={{ marginRight: 8 }} />
           </TouchableOpacity>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { color: theme.text.primary }]}
             placeholder="Search global insights..."
-            placeholderTextColor="#666"
+            placeholderTextColor={theme.text.tertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
             returnKeyType="search"
@@ -195,7 +193,7 @@ export default function SearchScreen() {
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color="#666" />
+              <Ionicons name="close-circle" size={18} color={theme.text.tertiary} />
             </TouchableOpacity>
           )}
         </View>
@@ -213,13 +211,15 @@ export default function SearchScreen() {
             <TouchableOpacity
               style={[
                 styles.pill,
-                selectedCategory === item && styles.pillActive
+                { backgroundColor: theme.surface, borderColor: theme.border },
+                selectedCategory === item && { backgroundColor: theme.brand.primary, borderColor: theme.brand.primary }
               ]}
               onPress={() => setSelectedCategory(selectedCategory === item ? null : item)}
             >
               <Text style={[
                 styles.pillText,
-                selectedCategory === item && styles.pillTextActive
+                { color: theme.text.secondary },
+                selectedCategory === item && { color: theme.text.inverse, fontWeight: '600' }
               ]}>{item}</Text>
             </TouchableOpacity>
           )}
@@ -228,7 +228,7 @@ export default function SearchScreen() {
 
       {/* Results Header */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
+        <Text style={[styles.sectionTitle, { color: theme.text.muted }]}>
           {searchQuery ? 'SEARCH RESULTS' : 'TRENDING NOW'}
         </Text>
       </View>
@@ -236,7 +236,7 @@ export default function SearchScreen() {
       {/* Content */}
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={Colors.brand.primary} />
+          <ActivityIndicator color={theme.brand.primary} />
         </View>
       ) : (
         <FlatList
@@ -247,7 +247,7 @@ export default function SearchScreen() {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>No articles found.</Text>
+              <Text style={[styles.emptyText, { color: theme.text.tertiary }]}>No articles found.</Text>
             </View>
           }
         />
@@ -259,7 +259,6 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   header: {
     paddingHorizontal: 20,
@@ -269,7 +268,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     ...Typography.presets.display,
     fontSize: 42,
-    color: Colors.text.primary,
     letterSpacing: -0.5,
   },
   searchBarContainer: {
@@ -279,16 +277,13 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
     height: 52,
     borderWidth: 1,
-    borderColor: '#333',
   },
   input: {
     flex: 1,
-    color: '#fff',
     fontSize: 16,
     fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
   },
@@ -299,30 +294,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 24,
-    backgroundColor: Colors.surface,
     marginRight: 10,
     borderWidth: 1,
-    borderColor: '#333',
-  },
-  pillActive: {
-    backgroundColor: Colors.brand.primary,
-    borderColor: Colors.brand.primary,
   },
   pillText: {
-    color: Colors.text.secondary,
     fontSize: 14,
     fontWeight: '500',
-  },
-  pillTextActive: {
-    color: Colors.text.inverse,
-    fontWeight: '600',
   },
   sectionHeader: {
     paddingHorizontal: 20,
     marginBottom: 16,
   },
   sectionTitle: {
-    color: Colors.text.muted,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.2,
@@ -338,7 +321,6 @@ const styles = StyleSheet.create({
     marginTop: 50,
   },
   emptyText: {
-    color: '#666',
     fontSize: 16,
   },
   
@@ -354,14 +336,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardCategory: {
-    color: Colors.brand.primary,
     fontSize: 10,
     fontWeight: '700',
     marginBottom: 8,
     letterSpacing: 0.5,
   },
   cardTitle: {
-    color: '#fff',
     fontSize: 16, // Refined size
     fontWeight: '600',
     lineHeight: 24,
@@ -372,20 +352,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  cardSource: {
-    color: '#71717A',
-    fontSize: 11,
-    fontWeight: '600',
-  },
   dot: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: '#3F3F46',
     marginHorizontal: 8,
   },
   cardTime: {
-    color: '#71717A',
     fontSize: 11,
     fontWeight: '500',
   },
@@ -393,6 +366,5 @@ const styles = StyleSheet.create({
     width: 100,
     height: 75,
     borderRadius: 12,
-    backgroundColor: '#1C1C1E',
   },
 });

@@ -1,11 +1,15 @@
 import { supabase } from '@/lib/supabase';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { DeviceEventEmitter } from 'react-native';
 
 interface ArticleInteraction {
     liked: boolean;
     bookmarked: boolean;
     saved_offline: boolean;
 }
+
+const INTERACTION_SYNC_EVENT = 'ARTICLE_INTERACTION_SYNC';
 
 export function useArticleInteractions(articleId: number) {
     const [interaction, setInteraction] = useState<ArticleInteraction>({
@@ -15,11 +19,8 @@ export function useArticleInteractions(articleId: number) {
     });
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        fetchInteraction();
-    }, [articleId]);
-
-    const fetchInteraction = async () => {
+    // 1. Initial & Focus-based fetch
+    const fetchInteraction = useCallback(async () => {
         try {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
@@ -29,72 +30,115 @@ export function useArticleInteractions(articleId: number) {
                 .select('liked, bookmarked, saved_offline')
                 .eq('user_id', user.id)
                 .eq('article_id', articleId)
-                .single();
+                .maybeSingle();
 
-            if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
+            if (error) {
                 console.error('Error fetching interaction:', error);
                 return;
             }
 
             if (data) {
                 setInteraction(data);
+            } else {
+                setInteraction({ liked: false, bookmarked: false, saved_offline: false });
             }
         } catch (error) {
             console.error('Error in fetchInteraction:', error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [articleId]);
+
+    // 2. Realtime Subscription & Local Event Sync
+    useEffect(() => {
+        let channel: any;
+
+        // Local listener for instant tab-to-tab sync
+        const localSubscription = DeviceEventEmitter.addListener(
+            INTERACTION_SYNC_EVENT,
+            (payload: { articleId: number; updates: Partial<ArticleInteraction> }) => {
+                if (payload.articleId === articleId) {
+                    console.log('DEBUG: Local sync received for article', articleId);
+                    setInteraction(prev => ({ ...prev, ...payload.updates }));
+                }
+            }
+        );
+
+        const setupSubscription = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return;
+
+            channel = supabase
+                .channel(`article_interactions_${articleId}_${user.id}`)
+                .on(
+                    'postgres_changes',
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'user_interactions',
+                        filter: `user_id=eq.${user.id}`,
+                    },
+                    (payload: any) => {
+                        if (payload.new && payload.new.article_id === articleId) {
+                            console.log('REALTIME: Remote update received for article', articleId);
+                            setInteraction({
+                                liked: payload.new.liked,
+                                bookmarked: payload.new.bookmarked,
+                                saved_offline: payload.new.saved_offline,
+                            });
+                        }
+                    }
+                )
+                .subscribe();
+        };
+
+        fetchInteraction();
+        setupSubscription();
+
+        return () => {
+            localSubscription.remove();
+            if (channel) supabase.removeChannel(channel);
+        };
+    }, [articleId, fetchInteraction]);
+
+    // 3. Focus-sync as a fallback
+    useFocusEffect(
+        useCallback(() => {
+            fetchInteraction();
+        }, [fetchInteraction])
+    );
 
     const toggleLike = async () => {
         try {
-            console.log('=== TOGGLE LIKE START ===');
             const { data: { user } } = await supabase.auth.getUser();
-            console.log('User:', user?.id);
-
             if (!user) {
-                console.log('No user found - cannot toggle like');
                 alert('Please log in to like articles');
                 return;
             }
 
             const newLiked = !interaction.liked;
-            console.log('Current interaction state:', interaction);
-            console.log('Toggling like for article', articleId, 'from', interaction.liked, 'to', newLiked);
 
-            const upsertData = {
-                user_id: user.id,
-                article_id: articleId,
-                liked: newLiked,
-                bookmarked: interaction.bookmarked,
-                saved_offline: interaction.saved_offline,
-                updated_at: new Date().toISOString(),
-            };
-            console.log('Upserting data:', upsertData);
-
-            const { data, error } = await supabase
-                .from('user_interactions')
-                .upsert(upsertData, {
-                    onConflict: 'user_id,article_id'
-                })
-                .select();
-
-            console.log('Upsert response - data:', data, 'error:', error);
-
-            if (error) {
-                console.error('Like toggle error:', error);
-
-                if (error.message.includes('relation') && error.message.includes('does not exist')) {
-                    alert('Database table missing! Please run user_interactions_schema.sql in Supabase Dashboard.');
-                } else {
-                    alert(`Like error: ${error.message}`);
-                }
-                throw error;
-            }
-
-            console.log('Like toggled successfully to:', newLiked);
+            // OPTIMISTIC LOCAL UPDATE & SYNC
             setInteraction(prev => ({ ...prev, liked: newLiked }));
-            console.log('=== TOGGLE LIKE END ===');
+            DeviceEventEmitter.emit(INTERACTION_SYNC_EVENT, {
+                articleId,
+                updates: { liked: newLiked }
+            });
+
+            const { error } = await supabase
+                .from('user_interactions')
+                .upsert({
+                    user_id: user.id,
+                    article_id: articleId,
+                    liked: newLiked,
+                    bookmarked: interaction.bookmarked,
+                    saved_offline: interaction.saved_offline,
+                    updated_at: new Date().toISOString(),
+                }, {
+                    onConflict: 'user_id,article_id'
+                });
+
+            if (error) throw error;
         } catch (error) {
             console.error('Error toggling like:', error);
         }
@@ -103,13 +147,16 @@ export function useArticleInteractions(articleId: number) {
     const toggleBookmark = async () => {
         try {
             const { data: { user } } = await supabase.auth.getUser();
-            if (!user) {
-                console.log('No user found - cannot toggle bookmark');
-                return;
-            }
+            if (!user) return;
 
             const newBookmarked = !interaction.bookmarked;
-            console.log('Toggling bookmark for article', articleId, 'to', newBookmarked);
+
+            // OPTIMISTIC LOCAL UPDATE & SYNC
+            setInteraction(prev => ({ ...prev, bookmarked: newBookmarked }));
+            DeviceEventEmitter.emit(INTERACTION_SYNC_EVENT, {
+                articleId,
+                updates: { bookmarked: newBookmarked }
+            });
 
             const { error } = await supabase
                 .from('user_interactions')
@@ -124,20 +171,7 @@ export function useArticleInteractions(articleId: number) {
                     onConflict: 'user_id,article_id'
                 });
 
-            if (error) {
-                console.error('Bookmark toggle error:', error);
-
-                // Check if table doesn't exist
-                if (error.message.includes('relation') && error.message.includes('does not exist')) {
-                    alert('Database table missing! Please run user_interactions_schema.sql in Supabase Dashboard.');
-                } else {
-                    alert(`Bookmark error: ${error.message}`);
-                }
-                throw error;
-            }
-
-            console.log('Bookmark toggled successfully to:', newBookmarked);
-            setInteraction(prev => ({ ...prev, bookmarked: newBookmarked }));
+            if (error) throw error;
         } catch (error) {
             console.error('Error toggling bookmark:', error);
         }
@@ -149,6 +183,13 @@ export function useArticleInteractions(articleId: number) {
             if (!user) return;
 
             const newSaved = !interaction.saved_offline;
+
+            // OPTIMISTIC LOCAL UPDATE & SYNC
+            setInteraction(prev => ({ ...prev, saved_offline: newSaved }));
+            DeviceEventEmitter.emit(INTERACTION_SYNC_EVENT, {
+                articleId,
+                updates: { saved_offline: newSaved }
+            });
 
             const { error } = await supabase
                 .from('user_interactions')
@@ -164,8 +205,6 @@ export function useArticleInteractions(articleId: number) {
                 });
 
             if (error) throw error;
-
-            setInteraction(prev => ({ ...prev, saved_offline: newSaved }));
         } catch (error) {
             console.error('Error toggling save offline:', error);
         }

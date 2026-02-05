@@ -1,11 +1,6 @@
-/**
- * LANDING SCREEN (ULTRA PREMIUM)
- * "Intelligence Terminal" Aesthetic.
- * Matches user screenshot.
- */
-
-import { Colors, Typography } from '@/constants/DesignSystem';
+import { Typography } from '@/constants/DesignSystem';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
@@ -25,48 +20,59 @@ const { width } = Dimensions.get('window');
 export default function Landing() {
   const router = useRouter();
   const { session } = useAuth();
+  const { theme, isDark } = useTheme();
+  
+  // CRITICAL: Prevent landing page flash for returning users
+  // If we have a session, we are about to be redirected by _layout.
+  // Rendering null ensures the user only sees the black background/branding overlay.
+  if (session) {
+    return <View style={{ flex: 1, backgroundColor: theme.background }} />;
+  }
 
   const handlePress = () => {
     router.push(session ? '/home' : '/login');
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Dark Modal Background */}
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: Colors.background }]} />
+      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: theme.background }]} />
       
       <View style={styles.safeArea}>
         
         {/* Top Header */}
         <Animated.View entering={FadeInDown.delay(200).duration(600)} style={styles.header}>
-          <Text style={styles.headerLogo}>dayStart.ai</Text>
+          <Text style={[styles.headerLogo, { color: theme.brand.primary }]}>dayStart.ai</Text>
           <TouchableOpacity 
-            style={styles.signInBtn}
+            style={[styles.signInBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
             onPress={handlePress}
             activeOpacity={0.7}
           >
-            <Text style={styles.signInText}>Sign In</Text>
+            <Text style={[styles.signInText, { color: theme.text.primary }]}>Sign In</Text>
           </TouchableOpacity>
         </Animated.View>
 
         {/* Center Content */}
         <View style={styles.content}>
           
-          {/* Centered Sun Icon with Glow */}
-          <Animated.View entering={FadeInUp.delay(300).duration(800)} style={styles.iconContainer}>
-            <View style={styles.iconGlow} />
-            <View style={styles.iconInner}>
-              <Ionicons name="sunny" size={32} color={Colors.brand.primary} />
+          {/* Premium Icon with Multiple Glows (Synced with Web) */}
+          <Animated.View entering={FadeInUp.delay(300).duration(800)} style={styles.iconWrapper}>
+            <View style={[styles.iconGlow, styles.iconGlowOuter, { backgroundColor: theme.brand.primary }]} />
+            <View style={[styles.iconGlow, styles.iconGlowMid, { backgroundColor: theme.brand.primary }]} />
+            <View style={[styles.iconGlowInner, { backgroundColor: theme.brand.primary }]} />
+            <View style={[styles.iconCircle, { borderColor: theme.brand.primary, backgroundColor: isDark ? 'rgba(212, 165, 116, 0.1)' : 'rgba(212, 165, 116, 0.2)' }]}>
+              <Ionicons name="sunny" size={48} color={theme.brand.primary} />
             </View>
           </Animated.View>
 
           {/* Main Title & Tagline */}
           <Animated.View entering={FadeInUp.delay(500).duration(800)} style={styles.textContainer}>
-            <Text style={styles.mainTitle}>dayStart.ai</Text>
-            <Text style={styles.tagline}>
+            <Text style={[styles.mainTitle, { color: theme.text.primary }]}>dayStart.ai</Text>
+            <View style={[styles.accentLine, { backgroundColor: theme.brand.primary }]} />
+            <Text style={[styles.tagline, { color: theme.text.secondary }]}>
               Your AI-powered morning{'\n'}briefing, <Text style={{ fontStyle: 'italic' }}>distilled.</Text>
             </Text>
           </Animated.View>
@@ -74,12 +80,12 @@ export default function Landing() {
           {/* Get Started Button */}
           <Animated.View entering={FadeInUp.delay(700).duration(800)} style={styles.actionContainer}>
             <TouchableOpacity 
-              style={styles.primaryBtn}
+              style={[styles.primaryBtn, { backgroundColor: theme.text.primary, shadowColor: theme.text.primary }]}
               onPress={handlePress}
               activeOpacity={0.9}
             >
-              <Text style={styles.primaryBtnText}>Get Started</Text>
-              <Ionicons name="arrow-forward" size={20} color="black" />
+              <Text style={[styles.primaryBtnText, { color: theme.background }]}>Get Started</Text>
+              <Ionicons name="arrow-forward" size={20} color={theme.background} />
             </TouchableOpacity>
           </Animated.View>
 
@@ -87,8 +93,8 @@ export default function Landing() {
 
         {/* Footer */}
         <Animated.View entering={FadeInUp.delay(900).duration(800)} style={styles.footer}>
-          <View style={styles.footerLine} />
-          <Text style={styles.footerText}>RESERVED FOR THE DISCERNING READER</Text>
+          <View style={[styles.footerLine, { backgroundColor: theme.brand.primary }]} />
+          <Text style={[styles.footerText, { color: theme.text.tertiary }]}>RESERVED FOR THE DISCERNING READER</Text>
         </Animated.View>
 
       </View>
@@ -99,7 +105,6 @@ export default function Landing() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
   },
   safeArea: {
     flex: 1,
@@ -114,7 +119,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerLogo: {
-    color: Colors.brand.primary,
     fontSize: 22,
     fontWeight: '700',
     fontStyle: 'italic',
@@ -124,13 +128,10 @@ const styles = StyleSheet.create({
   signInBtn: {
     paddingVertical: 10,
     paddingHorizontal: 22,
-    backgroundColor: Colors.surface,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
   },
   signInText: {
-    color: 'white',
     fontSize: 15,
     fontWeight: '600',
     letterSpacing: 0.2,
@@ -139,44 +140,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
-  iconContainer: {
-    width: 100,
-    height: 100,
-    justifyContent: 'center',
+  iconWrapper: {
+    position: 'relative',
+    width: 140,
+    height: 140,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 40,
-  },
-  iconInner: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: Colors.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   iconGlow: {
     position: 'absolute',
+    borderRadius: 9999,
+  },
+  iconGlowOuter: {
     width: 140,
     height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(250, 204, 21, 0.03)',
+    opacity: 0.08,
+  },
+  iconGlowMid: {
+    width: 100,
+    height: 100,
+    opacity: 0.12,
+  },
+  iconGlowInner: {
+    position: 'absolute',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    opacity: 0.2,
+  },
+  iconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   textContainer: {
     alignItems: 'center',
     marginBottom: 60,
   },
+  accentLine: {
+    width: 40,
+    height: 3,
+    borderRadius: 2,
+    marginTop: 8,
+    marginBottom: 16,
+  },
   mainTitle: {
     ...Typography.presets.display,
     fontSize: 54,
-    color: Colors.text.primary,
     textAlign: 'center',
     marginBottom: 16,
   },
   tagline: {
     fontSize: 20,
-    color: Colors.text.secondary,
     textAlign: 'center',
     lineHeight: 30,
     letterSpacing: 0.3,
@@ -188,20 +207,17 @@ const styles = StyleSheet.create({
   primaryBtn: {
     height: 64,
     width: width * 0.85,
-    backgroundColor: 'white',
     borderRadius: 32,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
     // Add subtle shadow for depth
-    shadowColor: 'white',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
   },
   primaryBtnText: {
-    color: 'black',
     fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.2,
@@ -212,11 +228,10 @@ const styles = StyleSheet.create({
   footerLine: {
     width: 40,
     height: 1,
-    backgroundColor: 'rgba(250, 204, 21, 0.2)',
+    opacity: 0.2,
     marginBottom: 20,
   },
   footerText: {
-    color: 'rgba(255,255,255,0.3)',
     fontSize: 11,
     letterSpacing: 3,
     fontWeight: '700',
