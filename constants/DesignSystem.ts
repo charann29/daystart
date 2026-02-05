@@ -14,30 +14,31 @@ const { width, height } = Dimensions.get('window');
 
 export const DarkTheme = {
     // Base
+    // Base
     background: '#000000',
-    surface: '#1A1A1A',
-    surfaceElevated: '#242424',
+    surface: '#1C1C1E',
+    surfaceElevated: '#2C2C2E',
 
     // Brand
     brand: {
-        primary: '#2563EB',      // Premium Blue
-        secondary: '#F59E0B',    // Gold accent
+        primary: '#FACC15',      // Premium Gold (matches Search)
+        secondary: '#2563EB',    // Blue secondary
         tertiary: '#EF4444',     // Red accent
     },
 
     // Text
     text: {
         primary: '#FFFFFF',
-        secondary: '#E5E5E5',
-        tertiary: '#A3A3A3',
-        muted: '#737373',
+        secondary: '#A1A1AA',    // Zinc 400
+        tertiary: '#71717A',     // Zinc 500
+        muted: '#52525B',        // Zinc 600
         inverse: '#000000',
     },
 
     // UI Elements
-    border: '#2A2A2A',
-    borderLight: '#404040',
-    overlay: 'rgba(0, 0, 0, 0.7)',
+    border: '#27272A',           // Zinc 800
+    borderLight: '#3F3F46',
+    overlay: 'rgba(0, 0, 0, 0.8)',
 
     // Semantic
     success: '#10B981',
@@ -54,8 +55,8 @@ export const LightTheme = {
 
     // Brand (same as dark for consistency)
     brand: {
-        primary: '#2563EB',
-        secondary: '#F59E0B',
+        primary: '#FACC15',
+        secondary: '#2563EB',
         tertiary: '#EF4444',
     },
 
@@ -86,6 +87,8 @@ export const Colors = DarkTheme;
 // ────────────────────────────────────────────────────────
 // ENHANCED TYPOGRAPHY
 // ────────────────────────────────────────────────────────
+
+import { Platform } from 'react-native';
 
 export const Typography = {
     // Font Sizes
@@ -133,51 +136,60 @@ export const Typography = {
     presets: {
         display: {
             fontSize: 48,
-            fontWeight: '900' as const,
+            fontWeight: '700' as const, // Bold for Playfair
             lineHeight: 56,
             letterSpacing: -0.8,
+            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
         },
         h1: {
             fontSize: 32,
-            fontWeight: '800' as const,
+            fontWeight: '700' as const,
             lineHeight: 40,
             letterSpacing: -0.4,
+            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
         },
         h2: {
             fontSize: 24,
             fontWeight: '700' as const,
             lineHeight: 32,
             letterSpacing: 0,
+            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
         },
         h3: {
             fontSize: 20,
-            fontWeight: '600' as const,
+            fontWeight: '700' as const,
             lineHeight: 28,
             letterSpacing: 0,
+            fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
         },
         body: {
             fontSize: 16,
             fontWeight: '400' as const,
             lineHeight: 24,
             letterSpacing: 0,
+            // Keep System font for readability, matching Search page logic
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
         },
         bodyLarge: {
             fontSize: 18,
             fontWeight: '400' as const,
             lineHeight: 28,
             letterSpacing: 0,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
         },
         bodySmall: {
             fontSize: 14,
             fontWeight: '400' as const,
             lineHeight: 21,
             letterSpacing: 0,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
         },
         caption: {
             fontSize: 12,
             fontWeight: '500' as const,
             lineHeight: 16,
             letterSpacing: 0.4,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
         },
         label: {
             fontSize: 12,
@@ -185,6 +197,7 @@ export const Typography = {
             lineHeight: 16,
             letterSpacing: 1.2,
             textTransform: 'uppercase' as const,
+            fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
         },
     },
 };

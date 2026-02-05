@@ -1,4 +1,4 @@
-import { Colors, Layout } from '@/constants/DesignSystem';
+import { Colors, Layout, Typography } from '@/constants/DesignSystem';
 import { useArticleInteractions } from '@/hooks/useArticleInteractions';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -265,11 +265,10 @@ const styles = StyleSheet.create({
       paddingBottom: 2,
   },
   categoryText: {
+    ...Typography.presets.label,
     color: 'white',
+    letterSpacing: 2, 
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 2, // tracking-[0.2em]
-    textTransform: 'uppercase',
   },
 
   // Right Interaction Bar
@@ -303,34 +302,31 @@ const styles = StyleSheet.create({
     zIndex: 30, // Lower than interactions
   },
   title: {
-    fontSize: 16, 
-    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold_Italic' : 'serif',
-    fontWeight: '600', // font-bold
+    fontSize: 22, // Slightly larger for impact
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    fontWeight: '700',
     color: 'white',
-    lineHeight: 26, 
+    lineHeight: 30,
     marginBottom: 12, // mb-6
     shadowColor: 'black',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
     shadowRadius: 4,
-    textAlign: 'justify', // Switched back to left for better readability
-    // @ts-ignore
-    textJustify: 'inter-word',
-    letterSpacing: 0.2,
+    textAlign: 'left',
+    letterSpacing: -0.5, // Tighter for headlines
     includeFontPadding: true,
   },
   summaryText: {
-    color: 'rgba(255,255,255,0.95)', // text-white/95
-    fontSize: 12, // text-[15px]
-    lineHeight: 24, // leading-relaxed
-    fontWeight: '400', // font-normal
-    marginBottom: 24, // mb-8
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-    textAlign: 'justify', // Switched back to left
-    // @ts-ignore
-    textJustify: 'inter-word',
-    letterSpacing: 0.2,
-    includeFontPadding: true,
+    ...Typography.presets.body,
+    color: 'rgba(255,255,255,0.95)',
+    fontSize: 12, 
+    lineHeight: 20,
+    marginBottom: 24,
+    textAlign: 'left',
+    shadowColor: 'black',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.5,
+    shadowRadius: 2,
   },
   viewFullArticleBtn: {
       flexDirection: 'row',
@@ -345,25 +341,26 @@ const styles = StyleSheet.create({
   viewFullArticleText: {
       color: 'white',
       fontSize: 12, // text-sm
-      fontWeight: '500', // font-medium
+      fontWeight: '600', // font-medium
       letterSpacing: 0.5, // tracking-wide
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8, // space-x-2
+    marginTop: 8,
   },
   blueDot: {
     width: 4, // w-1
     height: 4, // h-1
     borderRadius: 2,
-    backgroundColor: '#3B82F6', // bg-primary
+    backgroundColor: Colors.brand.primary, // Premium Gold
   },
   updatedText: {
-    color: 'rgba(255,255,255,0.6)', // text-white/60
-    fontSize: 10, // text-[10px]
-    fontWeight: '500', // font-medium
-    letterSpacing: 1.6, // tracking-widest
+    ...Typography.presets.caption,
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 10,
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
 });

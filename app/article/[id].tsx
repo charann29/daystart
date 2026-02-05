@@ -430,12 +430,12 @@ const styles = StyleSheet.create({
   // Typography
   title: {
     color: 'white',
-    fontSize: 24,
+    fontSize: 32, // More impact
     fontWeight: '700',
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-    lineHeight: 32,
-    marginBottom: 12,
-    letterSpacing: -0.3,
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    lineHeight: 40,
+    marginBottom: 16,
+    letterSpacing: -0.5,
   },
   metaRow: {
     flexDirection: 'row',
@@ -445,7 +445,9 @@ const styles = StyleSheet.create({
   timeText: {
     color: '#8E8E93',
     fontSize: 13,
-    fontWeight: '400',
+    fontWeight: '500',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   divider: {
     height: 1,
@@ -492,9 +494,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     fontWeight: '400',
     fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-    textAlign: 'justify',
-    // @ts-ignore
-    textJustify: 'inter-word',
+    textAlign: 'left', // Better for mobile reading than justify
     letterSpacing: 0.2,
     marginTop: 8,
   },
@@ -508,15 +508,16 @@ const styles = StyleSheet.create({
   },
   relatedHeader: {
     color: 'white',
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '700',
     marginBottom: 20,
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif',
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
+    letterSpacing: -0.3,
   },
   relatedCard: {
     flexDirection: 'row',
     gap: 16,
-    marginBottom: 20,
+    marginBottom: 24,
     alignItems: 'center',
   },
   relatedImage: {
@@ -534,12 +535,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     lineHeight: 22,
-    marginBottom: 4,
+    marginBottom: 6,
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif', // Keep readable
   },
   relatedMeta: {
-    color: '#8E8E93',
-    fontSize: 12,
-    fontWeight: '500',
+    color: Colors.brand.primary, // Gold
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
 });
 

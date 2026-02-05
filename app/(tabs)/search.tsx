@@ -6,16 +6,16 @@ import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Dimensions,
-    FlatList,
-    Platform,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -154,9 +154,6 @@ export default function SearchScreen() {
            <Text style={styles.cardTitle} numberOfLines={3}>{item.Title}</Text>
            
            <View style={styles.cardMeta}>
-             <Text style={styles.cardSource}>
-               {item['Company Name'] ? item['Company Name'].toUpperCase() : 'NEWS'}
-             </Text>
              <View style={styles.dot} />
              <Text style={styles.cardTime}>{minutes} MIN READ</Text>
            </View>
@@ -365,7 +362,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     color: '#fff',
-    fontSize: 17, // Refined size
+    fontSize: 16, // Refined size
     fontWeight: '600',
     lineHeight: 24,
     marginBottom: 10,

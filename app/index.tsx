@@ -12,12 +12,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
 import {
-  Platform,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    Platform,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
@@ -125,9 +125,10 @@ const styles = StyleSheet.create({
   },
   headerLogo: {
     color: Colors.brand.primary,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
     fontStyle: 'italic',
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
   },
   signInBtn: {
     paddingVertical: 8,
@@ -166,10 +167,10 @@ const styles = StyleSheet.create({
   },
   mainTitle: {
     fontSize: 48,
-    fontWeight: '400', // Serif usually lighter weight
+    fontWeight: '700', 
     color: 'white',
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontFamily: Platform.OS === 'ios' ? 'PlayfairDisplay_700Bold' : 'serif',
     marginBottom: Spacing.md,
   },
   tagline: {
