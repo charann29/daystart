@@ -1,3 +1,4 @@
+import WebLandingPage from '@/components/WebLandingPage';
 import { Typography } from '@/constants/DesignSystem';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -21,6 +22,16 @@ export default function Landing() {
   const router = useRouter();
   const { session } = useAuth();
   const { theme, isDark } = useTheme();
+
+  // Web Specific View
+  if (Platform.OS === 'web') {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <WebLandingPage />
+      </>
+    );
+  }
   
   // CRITICAL: Prevent landing page flash for returning users
   // If we have a session, we are about to be redirected by _layout.
@@ -120,9 +131,7 @@ const styles = StyleSheet.create({
   },
   headerLogo: {
     fontSize: 22,
-    fontWeight: '700',
-    fontStyle: 'italic',
-    fontFamily: Typography.fonts.primary,
+    fontFamily: 'BricolageGrotesque_700Bold',
     letterSpacing: -0.5,
   },
   signInBtn: {

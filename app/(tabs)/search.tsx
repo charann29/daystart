@@ -45,14 +45,42 @@ export default function SearchScreen() {
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Added "Trending" categories
-  const categories = ['Artificial Intelligence', 'Global Finance', 'Technology', 'Startups', 'Venture Capital'];
+  const [categories, setCategories] = useState<string[]>([]);
 
   useEffect(() => {
     loadRecentSearches();
+    fetchCategories();
     // Fetch initial "Trending" data
     performSearch(''); 
   }, []);
+
+  const fetchCategories = async () => {
+    try {
+      // Fetch recent articles to get active categories
+      const { data, error } = await supabase
+        .from('Articles')
+        .select('Category')
+        .order('id', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+
+      if (data) {
+        // Extract unique, non-null categories
+        const uniqueCategories = Array.from(new Set(
+          data
+            .map(item => item.Category)
+            .filter((cat): cat is string => !!cat && cat.trim().length > 0)
+        )).sort().slice(0, 10); // Limit to top 10 alphabetically
+
+        setCategories(uniqueCategories);
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      // Fallback if fetch fails
+      setCategories(['Technology', 'Business', 'AI', 'Startups']); 
+    }
+  };
 
   // Debounced search
   useEffect(() => {

@@ -328,9 +328,7 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
   },
   mainTitle: {
-    fontFamily: Typography.fonts.primary,
-    fontWeight: '700',
-    fontStyle: 'italic',
+    fontFamily: 'BricolageGrotesque_700Bold',
     letterSpacing: -2,
     textAlign: 'center',
   },

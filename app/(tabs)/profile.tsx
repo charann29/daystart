@@ -165,7 +165,7 @@ export default function ProfileScreen() {
                     </Text>
                 </View>
             </View>
-            <Text style={[styles.userName, { color: theme.brand.primary }]}>{userName}</Text>
+            <Text style={[styles.userName, { color: theme.text.primary }]}>{userName}</Text>
             <Text style={[styles.userEmail, { color: theme.text.secondary }]}>{userEmail}</Text>
         </View>
 
@@ -295,10 +295,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontFamily: Typography.fonts.primary,
     marginBottom: 4,
+    textAlign: 'center',
+    fontWeight: '700',
   },
   userEmail: {
     fontSize: 14,
     letterSpacing: 0.5,
+    textAlign: 'center',
   },
   statsRow: {
     flexDirection: 'row',

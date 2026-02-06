@@ -10,7 +10,13 @@ import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 
 import { BrandingView } from '@/components/BrandingView';
 import WebLandingPage from '@/components/WebLandingPage';
-import { PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic, PlayfairDisplay_700Bold, PlayfairDisplay_700Bold_Italic, useFonts } from '@expo-google-fonts/playfair-display';
+import {
+  BricolageGrotesque_400Regular,
+  BricolageGrotesque_600SemiBold,
+  BricolageGrotesque_700Bold,
+  useFonts as useBricolageFonts
+} from '@expo-google-fonts/bricolage-grotesque';
+import { PlayfairDisplay_400Regular, PlayfairDisplay_400Regular_Italic, PlayfairDisplay_700Bold, PlayfairDisplay_700Bold_Italic, useFonts as usePlayfairFonts } from '@expo-google-fonts/playfair-display';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
@@ -37,12 +43,20 @@ function RootLayoutNav() {
   const router = useRouter();
   const { theme, isDark } = useTheme();
 
-  const [fontsLoaded] = useFonts({
+  const [playfairLoaded] = usePlayfairFonts({
     PlayfairDisplay_400Regular,
     PlayfairDisplay_700Bold,
     PlayfairDisplay_400Regular_Italic,
     PlayfairDisplay_700Bold_Italic,
   });
+
+  const [bricolageLoaded] = useBricolageFonts({
+    BricolageGrotesque_400Regular,
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
+  });
+
+  const fontsLoaded = playfairLoaded && bricolageLoaded;
 
   useEffect(() => {
     // Set root view background to prevent white flash

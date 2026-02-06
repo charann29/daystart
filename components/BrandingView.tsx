@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     fontSize: 48,
     fontWeight: '700',
     fontStyle: 'italic',
-    fontFamily: 'PlayfairDisplay_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     letterSpacing: -2,
     textAlign: 'center',
   },
